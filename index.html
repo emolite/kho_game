@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kho Game</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="config.js"></script>
+<style>
+  :root{
+    --bg:#171a21; --bg2:#1b2838; --panel:#233246; --panel2:#2a3f5a; --line:#34495e;
+    --text:#c7d5e0; --muted:#8f98a0; --white:#fff; --accent:#66c0f4; --green:#5c7e10; --green2:#75b022;
+    --red:#c0392b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:linear-gradient(180deg,var(--bg) 0,var(--bg2) 400px);color:var(--text);min-height:100vh}
+  button{font:inherit;cursor:pointer;border:0;border-radius:3px}
+  button:disabled{opacity:.6;cursor:wait}
+  input,textarea{font:inherit;background:#0e141b;border:1px solid var(--line);color:var(--white);border-radius:3px;padding:8px 10px;width:100%}
+  input:focus,textarea:focus{outline:1px solid var(--accent)}
+  a{color:var(--accent)}
+  [hidden]{display:none!important}
+  svg.lucide{width:16px;height:16px;stroke-width:2;flex-shrink:0;vertical-align:middle}
+
+  header{position:sticky;top:0;z-index:30;background:rgba(23,26,33,.96);border-bottom:1px solid #000;display:flex;align-items:center;gap:12px;padding:10px 20px}
+  header h1{margin:0;font-size:20px;letter-spacing:2px;color:var(--white);white-space:nowrap;display:flex;align-items:center;gap:8px}
+  header h1 svg.lucide{width:22px;height:22px;color:var(--accent)}
+  header h1 span{color:var(--accent)}
+  .spacer{flex:1}
+  .btn{background:var(--panel2);color:var(--white);padding:8px 14px;display:inline-flex;align-items:center;gap:7px;justify-content:center}
+  .btn:hover{background:#3d5a80}
+  .btn.icon{padding:8px 9px}
+  .btn-primary{background:linear-gradient(90deg,#47bfff,#1a44c2);color:#fff}
+  .btn-primary:hover{filter:brightness(1.15)}
+  .btn-green{background:linear-gradient(90deg,var(--green2),var(--green));color:#d2efa9;font-weight:600}
+  .btn-green:hover{filter:brightness(1.15);color:#fff}
+  .btn-danger{background:#5a1d1d;color:#ffb3b3}
+  .btn-danger:hover{background:var(--red);color:#fff}
+
+  /* ---- Search + suggestions ---- */
+  .search-wrap{position:relative;flex:1;max-width:440px}
+  .search-wrap > svg.lucide{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+  .search-wrap input{padding-left:34px;padding-right:56px}
+  .search-wrap .kbd{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:1px 6px;pointer-events:none}
+  .search-wrap .clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;color:var(--muted);padding:4px;display:flex}
+  .search-wrap .clear:hover{color:#fff}
+  .suggest{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#1e2a3a;border:1px solid #000;border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.6);overflow:hidden;display:none;z-index:40}
+  .suggest.open{display:block;animation:pop .12s ease-out}
+  .sg-group{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:10px 12px 4px}
+  .sg-item{display:flex;align-items:center;gap:10px;padding:7px 12px;cursor:pointer}
+  .sg-item.active{background:var(--panel2)}
+  .sg-item .th{width:64px;aspect-ratio:16/9;border-radius:3px;background:#0e141b center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--muted);flex-shrink:0}
+  .sg-item .gi{width:28px;height:28px;border-radius:50%;background:rgba(103,193,245,.15);color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .sg-item .t{min-width:0;flex:1}
+  .sg-item .n{color:#fff;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sg-item .s{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sg-item mark{background:none;color:var(--accent);font-weight:700}
+  .sg-item .go{color:var(--muted);opacity:0}
+  .sg-item.active .go{opacity:1}
+  .sg-empty{padding:16px 12px;color:var(--muted);font-size:13px;display:flex;align-items:center;gap:8px}
+  .sg-all .n b{color:var(--accent)}
+  .q-chip{display:inline-flex;align-items:center;gap:4px;background:rgba(103,193,245,.15);color:var(--accent);padding:1px 4px 1px 8px;border-radius:10px}
+  .q-chip button{background:none;color:var(--accent);padding:2px;display:flex}
+  .q-chip button:hover{color:#fff}
+  .q-chip svg.lucide{width:12px;height:12px}
+  .sg-foot{border-top:1px solid var(--line);padding:7px 12px;font-size:11px;color:var(--muted);display:flex;gap:14px}
+  .sg-foot b{border:1px solid var(--line);border-radius:3px;padding:0 5px;font-weight:400;margin-right:3px}
+
+  /* ---- Custom dropdown ---- */
+  .dd{position:relative}
+  .dd-btn{background:#0e141b;border:1px solid var(--line);color:var(--white);padding:7px 10px;display:flex;align-items:center;gap:8px;min-width:170px;border-radius:3px}
+  .dd-btn:hover,.dd.open .dd-btn{border-color:var(--accent)}
+  .dd-btn .lbl{flex:1;text-align:left;white-space:nowrap}
+  .dd-btn .chev{color:var(--muted);transition:transform .15s}
+  .dd.open .dd-btn .chev{transform:rotate(180deg)}
+  .dd-btn > svg.lucide:first-child{color:var(--accent)}
+  .dd-menu{position:absolute;top:calc(100% + 6px);left:0;min-width:100%;background:#1e2a3a;border:1px solid #000;border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.6);padding:5px;display:none;z-index:40}
+  .dd.open .dd-menu{display:block;animation:pop .12s ease-out}
+  .dd-opt{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:4px;cursor:pointer;white-space:nowrap;font-size:14px}
+  .dd-opt:hover,.dd-opt.hl{background:var(--panel2);color:#fff}
+  .dd-opt .ck{margin-left:auto;color:var(--accent);visibility:hidden}
+  .dd-opt.sel{color:#fff}
+  .dd-opt.sel .ck{visibility:visible}
+  .dd-opt > svg.lucide:first-child{color:var(--muted)}
+  .dd-opt.sel > svg.lucide:first-child{color:var(--accent)}
+  @keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+  .layout{display:flex;align-items:flex-start}
+  aside{width:240px;flex-shrink:0;position:sticky;top:var(--hdr,57px);height:calc(100vh - var(--hdr,57px));overflow-y:auto;
+        background:rgba(14,20,27,.55);border-right:1px solid #000;padding:16px 10px 20px}
+  aside::-webkit-scrollbar{width:8px}
+  aside::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+  aside h3{font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:1px;margin:0 0 8px;padding:0 10px;display:flex;align-items:center;gap:6px}
+  aside h3 svg.lucide{width:14px;height:14px}
+  .genre-item{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-radius:3px;cursor:pointer;font-size:14px}
+  .genre-item:hover{background:var(--panel)}
+  .genre-item.active{background:var(--accent);color:#0b1520;font-weight:600}
+  .genre-item .r{display:flex;align-items:center}
+  .genre-item .count{font-size:12px;opacity:.7}
+  .genre-item .x{display:none;margin-left:6px;color:#ff8f8f;padding:0 2px}
+  .genre-item .x svg.lucide{width:14px;height:14px}
+  .genre-item:hover .x{display:flex}
+  .genre-item.active .x{color:#5a1d1d}
+
+  main{flex:1;min-width:0;padding:20px 24px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+  .card{background:var(--panel);border-radius:4px;overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s}
+  .card:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.5)}
+  .card .cover{aspect-ratio:16/9;background:#0e141b center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+  .card .cover svg.lucide{width:36px;height:36px;stroke-width:1.5}
+  .card .info{padding:10px 12px}
+  .card .name{color:var(--white);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .tag{background:rgba(103,193,245,.15);color:var(--accent);font-size:11px;padding:2px 7px;border-radius:2px}
+  .empty{text-align:center;padding:80px 20px;color:var(--muted)}
+  .empty svg.lucide{width:44px;height:44px;stroke-width:1.5;margin-bottom:10px}
+  .empty b{display:block;font-size:20px;color:var(--text);margin-bottom:8px}
+  .result-info{color:var(--muted);font-size:13px;margin-bottom:12px}
+
+  /* Login / setup */
+  .gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .gate-box{background:var(--bg2);border:1px solid #000;box-shadow:0 10px 40px #000;border-radius:4px;padding:30px;width:100%;max-width:380px}
+  .gate-box h1{margin:0 0 6px;color:#fff;letter-spacing:2px;font-size:24px;display:flex;align-items:center;gap:8px}
+  .gate-box h1 svg.lucide{width:26px;height:26px;color:var(--accent)}
+  .gate-box h1 span{color:var(--accent)}
+  .gate-box p{color:var(--muted);font-size:13px;margin:0 0 20px;line-height:1.5}
+  .gate-box .inp{position:relative;margin-bottom:10px}
+  .gate-box .inp svg.lucide{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted)}
+  .gate-box .inp input{padding-left:34px}
+  .gate-box .btn{width:100%;padding:10px}
+  .gate-err{color:#ff8f8f;font-size:13px;min-height:18px;margin-top:10px}
+  .gate-box code{background:#0e141b;padding:1px 5px;border-radius:3px;color:var(--accent)}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:30px 10px}
+  .overlay.open{display:flex}
+  .modal{background:var(--bg2);border:1px solid #000;border-radius:4px;width:100%;max-width:1100px;box-shadow:0 10px 40px #000;position:relative}
+  .modal.small{max-width:720px}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}
+  .modal-head h2{margin:0;color:var(--white);font-size:22px;font-weight:400}
+  .close{background:none;color:var(--muted);padding:4px;display:flex}
+  .close svg.lucide{width:22px;height:22px}
+  .close:hover{color:#fff}
+  .modal-body{padding:20px}
+
+  /* Detail - steam style */
+  .detail{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px}
+  .viewer{background:#000;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+  .viewer img{max-width:100%;max-height:100%;object-fit:contain}
+  .viewer .noimg{color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:8px}
+  .viewer .noimg svg.lucide{width:40px;height:40px;stroke-width:1.5}
+  .viewer .play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-decoration:none}
+  .viewer .play span{background:rgba(0,0,0,.7);border:2px solid #fff;border-radius:50%;width:80px;height:80px;display:flex;align-items:center;justify-content:center;color:#fff}
+  .viewer .play span svg.lucide{width:34px;height:34px;fill:#fff;margin-left:4px}
+  .viewer .play:hover span{background:#c00}
+  .viewer .nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.5);color:#fff;width:40px;height:60px;display:flex;align-items:center;justify-content:center}
+  .viewer .nav svg.lucide{width:26px;height:26px}
+  .viewer .nav:hover{background:rgba(0,0,0,.8)}
+  .viewer .prev{left:0}.viewer .next{right:0}
+  .thumbs{display:flex;gap:6px;margin-top:8px;overflow-x:auto;padding-bottom:4px}
+  .thumb{width:116px;flex-shrink:0;aspect-ratio:16/9;background:#000 center/cover no-repeat;cursor:pointer;opacity:.55;border:2px solid transparent;position:relative;display:flex;align-items:center;justify-content:center;color:#fff}
+  .thumb svg.lucide{width:22px;height:22px;fill:#fff;filter:drop-shadow(0 0 4px #000)}
+  .thumb.active,.thumb:hover{opacity:1}
+  .thumb.active{border-color:var(--white)}
+  .side .cover-big{width:100%;aspect-ratio:16/9;background:#0e141b center/cover no-repeat;margin-bottom:12px}
+  .side .desc{font-size:13px;line-height:1.55;white-space:pre-wrap;color:var(--text);max-height:220px;overflow:auto}
+  .meta-row{font-size:12px;color:var(--muted);margin-top:12px;display:flex;align-items:center;gap:6px}
+  .meta-row svg.lucide{width:13px;height:13px}
+  .meta-row b{color:var(--muted);font-weight:400;text-transform:uppercase;width:76px}
+  .dl-box{margin-top:20px;background:linear-gradient(90deg,rgba(0,0,0,.25),rgba(0,0,0,.4));padding:16px 20px;border-radius:4px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .dl-box h3{margin:0;color:var(--white);font-weight:400}
+  .dl-box .btn-green{font-size:16px;padding:10px 26px;text-decoration:none;display:inline-flex;align-items:center;gap:8px;border-radius:2px}
+  .dl-box .btn-green svg.lucide{width:18px;height:18px}
+  .links{margin-top:16px}
+  .links h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:1px}
+  .link-btn{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.25);padding:9px 12px;margin-bottom:6px;border-radius:3px;text-decoration:none;color:var(--text);font-size:14px}
+  .link-btn:hover{background:var(--panel2);color:#fff}
+  .link-btn .ic{color:var(--accent);display:flex}
+  .link-btn .ic.yt{color:#ff4e45}
+  .link-btn .url{color:var(--muted);font-size:11px;margin-left:auto;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .link-btn .ext{color:var(--muted);width:14px;height:14px}
+  .detail-actions{display:flex;gap:8px;margin-top:16px}
+
+  /* Form */
+  .field{margin-bottom:16px}
+  .field label.lb{display:block;font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:1px;margin-bottom:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{background:var(--panel);color:var(--text);padding:5px 11px;border-radius:14px;font-size:13px;user-select:none;cursor:pointer;border:1px solid transparent;display:inline-flex;align-items:center;gap:5px}
+  .chip svg.lucide{width:13px;height:13px}
+  .chip.on{background:var(--accent);color:#0b1520;font-weight:600}
+  .chip-add{display:flex;gap:6px;margin-top:8px}
+  .chip-add input{max-width:240px}
+  .drop{border:2px dashed var(--line);border-radius:4px;padding:18px;text-align:center;color:var(--muted);cursor:pointer;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .drop svg.lucide{width:26px;height:26px;stroke-width:1.5}
+  .drop.over,.drop:hover{border-color:var(--accent);color:var(--accent)}
+  .img-list{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+  .img-item{position:relative;aspect-ratio:16/9;background:#000 center/cover no-repeat;border-radius:3px;border:2px solid transparent;cursor:pointer}
+  .img-item.cover-sel{border-color:var(--green2)}
+  .img-item .rm{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.75);color:#fff;width:22px;height:22px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center}
+  .img-item .rm svg.lucide{width:13px;height:13px}
+  .img-item .rm:hover{background:var(--red)}
+  .img-item .mk{position:absolute;bottom:3px;left:3px;background:rgba(0,0,0,.75);color:#fff;font-size:10px;padding:2px 6px;display:flex;align-items:center;gap:3px}
+  .img-item .mk svg.lucide{width:10px;height:10px}
+  .img-item .mk.is{background:var(--green2)}
+  .link-row{display:grid;grid-template-columns:180px 1fr 36px;gap:6px;margin-bottom:6px}
+  .link-row button{background:#5a1d1d;color:#ffb3b3;display:flex;align-items:center;justify-content:center}
+  .link-row button:hover{background:var(--red);color:#fff}
+  .hint{font-size:12px;color:var(--muted);margin-top:4px}
+  .form-foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
+
+  .menu{position:relative}
+  .menu-list{display:none;position:absolute;right:0;top:calc(100% + 6px);background:#1e2a3a;border:1px solid #000;border-radius:6px;min-width:230px;z-index:40;box-shadow:0 12px 30px rgba(0,0,0,.6);padding:5px}
+  .menu.open .menu-list{display:block;animation:pop .12s ease-out}
+  .menu-list .who{padding:8px 10px 10px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line);margin-bottom:4px;word-break:break-all;display:flex;align-items:center;gap:7px}
+  .menu-list button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:none;color:var(--text);padding:8px 10px;border-radius:4px}
+  .menu-list button svg.lucide{color:var(--muted)}
+  .menu-list button:hover{background:var(--panel2);color:#fff}
+  .menu-list button.danger:hover{background:#5a1d1d;color:#ffb3b3}
+
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);color:#fff;padding:10px 20px;border-radius:4px;box-shadow:0 4px 14px #000;z-index:100;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+
+  @media (max-width:860px){
+    header{flex-wrap:wrap}
+    .search-wrap{order:5;max-width:none;flex-basis:100%}
+    .search-wrap .kbd{display:none}
+    .layout{flex-direction:column;align-items:stretch}
+    aside{width:auto;position:static;height:auto;border-right:0;border-bottom:1px solid #000;padding:12px}
+    #genreList{display:flex;gap:6px;overflow-x:auto}
+    .genre-item{flex-shrink:0;background:var(--panel)}
+    .genre-item .x{display:none!important}
+    main{padding:16px}
+    .detail{grid-template-columns:1fr}
+    .img-list{grid-template-columns:repeat(3,1fr)}
+    .link-row{grid-template-columns:1fr 1fr 36px}
+  }
+</style>
+</head>
+<body>
+
+<!-- Chưa cấu hình -->
+<div class="gate" id="setupGate" hidden>
+  <div class="gate-box">
+    <h1><i data-lucide="gamepad-2"></i>KHO <span>GAME</span></h1>
+    <p>Chưa kết nối Supabase.<br>Mở file <code>config.js</code> và điền <code>url</code> + <code>anonKey</code> của project Supabase, rồi tải lại trang.<br><br>Xem hướng dẫn trong <code>HUONG-DAN.md</code>.</p>
+  </div>
+</div>
+
+<!-- Đăng nhập -->
+<div class="gate" id="loginGate" hidden>
+  <form class="gate-box" id="loginForm" method="post" action="#">
+    <h1><i data-lucide="gamepad-2"></i>KHO <span>GAME</span></h1>
+    <p>Đăng nhập để vào kho game của bạn.</p>
+    <div class="inp"><i data-lucide="mail"></i><input type="email" id="lEmail" name="email" placeholder="Email" autocomplete="email" required></div>
+    <div class="inp"><i data-lucide="lock"></i><input type="password" id="lPass" name="password" placeholder="Mật khẩu" autocomplete="current-password" required></div>
+    <button class="btn btn-primary" id="lBtn"><i data-lucide="log-in"></i>Đăng nhập</button>
+    <div class="gate-err" id="lErr"></div>
+  </form>
+</div>
+
+<div id="app" hidden>
+<header>
+  <h1><i data-lucide="gamepad-2"></i>KHO <span>GAME</span></h1>
+  <div class="search-wrap" id="searchWrap">
+    <i data-lucide="search"></i>
+    <input id="search" placeholder="Tìm game hoặc thể loại..." autocomplete="off" spellcheck="false">
+    <span class="kbd" id="searchKbd">Ctrl K</span>
+    <button class="clear" id="searchClear" hidden title="Xoá"><i data-lucide="x"></i></button>
+    <div class="suggest" id="suggest"></div>
+  </div>
+  <div class="dd" id="sortDD"></div>
+  <div class="spacer"></div>
+  <button class="btn btn-primary" id="btnAdd"><i data-lucide="plus"></i>Thêm game</button>
+  <div class="menu" id="menu">
+    <button class="btn icon" id="btnMenu" title="Thêm"><i data-lucide="ellipsis"></i></button>
+    <div class="menu-list">
+      <div class="who"><i data-lucide="circle-user"></i><span id="who"></span></div>
+      <button id="btnReload"><i data-lucide="refresh-cw"></i>Tải lại dữ liệu</button>
+      <button id="btnExport"><i data-lucide="file-down"></i>Xuất dữ liệu (JSON)</button>
+      <button id="btnImport"><i data-lucide="file-up"></i>Nhập từ file sao lưu</button>
+      <button id="btnLogout" class="danger"><i data-lucide="log-out"></i>Đăng xuất</button>
+    </div>
+  </div>
+  <input type="file" id="importFile" accept=".json" hidden>
+</header>
+
+<div class="layout">
+  <aside>
+    <h3><i data-lucide="tags"></i>Thể loại</h3>
+    <div id="genreList"></div>
+  </aside>
+  <main>
+    <div class="result-info" id="resultInfo"></div>
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+</div>
+
+<!-- Detail -->
+<div class="overlay" id="detailOv">
+  <div class="modal">
+    <div class="modal-head"><h2 id="dName"></h2><button class="close" data-close><i data-lucide="x"></i></button></div>
+    <div class="modal-body" id="dBody"></div>
+  </div>
+</div>
+
+<!-- Edit -->
+<div class="overlay" id="editOv">
+  <div class="modal small">
+    <div class="modal-head"><h2 id="eTitle">Thêm game</h2><button class="close" data-close><i data-lucide="x"></i></button></div>
+    <div class="modal-body">
+      <div class="field">
+        <label class="lb">Tên game *</label>
+        <input id="fName" placeholder="VD: Hollow Knight">
+      </div>
+      <div class="field">
+        <label class="lb">Thể loại</label>
+        <div class="chips" id="fGenres"></div>
+        <div class="chip-add">
+          <input id="fNewGenre" placeholder="Thêm thể loại mới...">
+          <button class="btn" id="fAddGenre" type="button"><i data-lucide="plus"></i>Thêm</button>
+        </div>
+      </div>
+      <div class="field">
+        <label class="lb">Mô tả</label>
+        <textarea id="fDesc" rows="4" placeholder="Giới thiệu ngắn, ghi chú cấu hình, cách cài..."></textarea>
+      </div>
+      <div class="field">
+        <label class="lb">Ảnh / GIF (tối đa 5, mỗi ảnh ≤ 20MB)</label>
+        <div class="drop" id="drop"><i data-lucide="image-plus"></i>Bấm để chọn, kéo thả, hoặc Ctrl+V để dán ảnh</div>
+        <input type="file" id="fFiles" accept="image/*" multiple hidden>
+        <div class="img-list" id="fImgs"></div>
+        <div class="hint">Bấm vào ảnh để chọn làm ảnh bìa.</div>
+      </div>
+      <div class="field">
+        <label class="lb">Link Download</label>
+        <input id="fDownload" placeholder="https://www.mediafire.com/...">
+      </div>
+      <div class="field">
+        <label class="lb">Link mở rộng (YouTube, trang chủ, hướng dẫn, link tải phụ...)</label>
+        <div id="fLinks"></div>
+        <button class="btn" id="fAddLink" type="button"><i data-lucide="plus"></i>Thêm link</button>
+        <div class="hint">Link YouTube sẽ tự hiện thành video trong phần ảnh của game.</div>
+      </div>
+    </div>
+    <div class="form-foot">
+      <button class="btn" data-close>Huỷ</button>
+      <button class="btn btn-primary" id="fSave"><i data-lucide="save"></i><span>Lưu game</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- Setup ---------- */
+const CFG = window.KHO_CONFIG || {};
+const BUCKET = 'game-images';
+const DEFAULT_GENRES = ['Hành động','Phiêu lưu','Nhập vai (RPG)','Chiến thuật','Mô phỏng','Bắn súng','Kinh dị','Sinh tồn','Thế giới mở','Giải đố','Đua xe','Thể thao','Đối kháng','Indie'];
+const MAX_IMG = 5, MAX_SIZE = 20 * 1024 * 1024;
+let sb = null, user = null;
+let games = [], genres = [], filterGenre = null; // genres: [{id,name,position}]
+
+const $ = s => document.querySelector(s);
+const ic = (name, cls = '') => `<i data-lucide="${name}"${cls ? ` class="${cls}"` : ''}></i>`;
+const icons = () => window.lucide && lucide.createIcons();
+const rnd = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => { u = (u || '').trim(); if (!u) return ''; if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u; return /^(https?|magnet|ftp):/i.test(u) ? u : ''; };
+const genreNames = () => genres.map(g => g.name);
+const imgUrl = path => sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+const ck = ({ data, error }) => { if (error) throw error; return data; };
+
+/* Bỏ dấu tiếng Việt, giữ nguyên số ký tự để tô sáng đúng vị trí */
+const fold = s => [...String(s)].map(c => c.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/, 'd').toLowerCase().charAt(0) || c).join('');
+function highlight(text, q) {
+  const chars = [...text], f = fold(text), fq = fold(q.trim());
+  const i = fq ? f.indexOf(fq) : -1;
+  if (i < 0) return esc(text);
+  const n = [...fq].length;
+  return esc(chars.slice(0, i).join('')) + '<mark>' + esc(chars.slice(i, i + n).join('')) + '</mark>' + esc(chars.slice(i + n).join(''));
+}
+
+function toast(msg, ms = 2200) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), ms); }
+function fail(err) { console.error(err); alert('Lỗi: ' + (err?.message || err)); }
+
+function ytId(url) {
+  const m = (url || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/);
+  return m ? m[1] : null;
+}
+function linkIcon(url) {
+  if (ytId(url) || /youtube\.com/.test(url)) return ['youtube', 'yt'];
+  if (/drive\.google|docs\.google/.test(url)) return ['hard-drive', ''];
+  if (/mega\.nz/.test(url)) return ['cloud', ''];
+  if (/mediafire|fshare|terabox|pixeldrain|onedrive|dropbox/.test(url)) return ['cloud-download', ''];
+  if (/store\.steampowered|steamcommunity|itch\.io|gog\.com|epicgames/.test(url)) return ['store', ''];
+  if (/facebook|reddit|discord/.test(url)) return ['message-circle', ''];
+  if (/wiki/.test(url)) return ['book-open', ''];
+  return ['link', ''];
+}
+
+/* ---------- Custom dropdown ---------- */
+function makeDropdown(root, options, value, onChange) {
+  let cur = value, hl = -1;
+  root.innerHTML = `<button class="dd-btn" type="button"></button><div class="dd-menu" role="listbox"></div>`;
+  const btn = root.querySelector('.dd-btn'), menu = root.querySelector('.dd-menu');
+  const draw = () => {
+    const o = options.find(x => x.value === cur);
+    btn.innerHTML = `${ic(o.icon)}<span class="lbl">${esc(o.label)}</span>${ic('chevron-down', 'chev')}`;
+    menu.innerHTML = options.map((x, i) => `<div class="dd-opt ${x.value === cur ? 'sel' : ''} ${i === hl ? 'hl' : ''}" data-i="${i}">${ic(x.icon)}<span>${esc(x.label)}</span>${ic('check', 'ck')}</div>`).join('');
+    icons();
+  };
+  const open = v => { root.classList.toggle('open', v); hl = v ? options.findIndex(x => x.value === cur) : -1; draw(); };
+  const pick = i => { cur = options[i].value; open(false); onChange(cur); };
+  btn.onclick = e => { e.stopPropagation(); open(!root.classList.contains('open')); };
+  menu.onclick = e => { const o = e.target.closest('.dd-opt'); if (o) pick(+o.dataset.i); };
+  btn.onkeydown = e => {
+    const isOpen = root.classList.contains('open');
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!isOpen) return open(true);
+      hl = (hl + (e.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length; draw();
+    } else if ((e.key === 'Enter' || e.key === ' ') && isOpen && hl >= 0) { e.preventDefault(); pick(hl); }
+    else if (e.key === 'Escape' && isOpen) { e.stopPropagation(); open(false); }
+  };
+  document.addEventListener('click', e => { if (!root.contains(e.target)) open(false); });
+  draw();
+  return { get value() { return cur; } };
+}
+const sortDD = makeDropdown($('#sortDD'), [
+  { value: 'new', label: 'Mới thêm', icon: 'clock' },
+  { value: 'old', label: 'Cũ nhất', icon: 'history' },
+  { value: 'az', label: 'Tên A → Z', icon: 'arrow-down-a-z' },
+  { value: 'za', label: 'Tên Z → A', icon: 'arrow-up-z-a' },
+], 'new', () => render());
+
+/* ---------- Data ---------- */
+async function loadAll() {
+  const [g, gn] = await Promise.all([
+    sb.from('games').select('*').order('created_at', { ascending: false }),
+    sb.from('genres').select('id,name,position').order('position').order('name'),
+  ]);
+  games = ck(g); genres = ck(gn);
+  if (!genres.length) {
+    genres = ck(await sb.from('genres').insert(DEFAULT_GENRES.map((name, position) => ({ name, position }))).select('id,name,position'));
+    genres.sort((a, b) => a.position - b.position);
+  }
+}
+async function ensureGenre(name) {
+  const exist = genres.find(g => g.name.toLowerCase() === name.toLowerCase());
+  if (exist) return exist.name;
+  const position = genres.reduce((m, g) => Math.max(m, g.position), -1) + 1;
+  const row = ck(await sb.from('genres').insert({ name, position }).select('id,name,position').single());
+  genres.push(row); return row.name;
+}
+async function uploadImage(gameId, blob) {
+  const ext = (blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg').replace(/[^a-z0-9]/g, '');
+  const path = `${user.id}/${gameId}/${rnd()}.${ext}`;
+  ck(await sb.storage.from(BUCKET).upload(path, blob, { contentType: blob.type, cacheControl: '31536000' }));
+  return path;
+}
+async function removeImages(paths) { if (paths.length) ck(await sb.storage.from(BUCKET).remove(paths)); }
+
+/* ---------- Render list ---------- */
+function render() {
+  const counts = {};
+  games.forEach(g => g.genres.forEach(x => counts[x] = (counts[x] || 0) + 1));
+  let html = `<div class="genre-item ${filterGenre === null ? 'active' : ''}" data-g=""><span style="display:flex;align-items:center;gap:7px">${ic('layout-grid')}Tất cả</span><span class="count">${games.length}</span></div>`;
+  genres.forEach(({ name: gn }) => {
+    html += `<div class="genre-item ${filterGenre === gn ? 'active' : ''}" data-g="${esc(gn)}"><span>${esc(gn)}</span><span class="r"><span class="count">${counts[gn] || 0}</span><span class="x" data-delg="${esc(gn)}" title="Xoá thể loại">${ic('x')}</span></span></div>`;
+  });
+  $('#genreList').innerHTML = html;
+
+  const q = fold(appliedQ);
+  const list = games.filter(g => (!filterGenre || g.genres.includes(filterGenre)) && (!q || fold(g.name).includes(q)));
+  const s = sortDD.value;
+  list.sort((a, b) => s === 'new' ? b.created_at.localeCompare(a.created_at) : s === 'old' ? a.created_at.localeCompare(b.created_at)
+    : s === 'az' ? a.name.localeCompare(b.name, 'vi') : b.name.localeCompare(a.name, 'vi'));
+
+  $('#resultInfo').innerHTML = games.length ? `${list.length} game${filterGenre ? ' · ' + esc(filterGenre) : ''}${appliedQ
+    ? ` · kết quả cho <span class="q-chip">"${esc(appliedQ)}"<button id="qClear" title="Bỏ tìm kiếm">${ic('x')}</button></span>` : ''}` : '';
+  $('#qClear')?.addEventListener('click', () => { searchIn.value = ''; applySearch(''); });
+  const grid = $('#grid');
+  if (!games.length) grid.innerHTML = `<div class="empty" style="grid-column:1/-1">${ic('gamepad-2')}<b>Kho game đang trống</b>Bấm "Thêm game" để thêm game đầu tiên.</div>`;
+  else if (!list.length) grid.innerHTML = `<div class="empty" style="grid-column:1/-1">${ic('search-x')}<b>Không tìm thấy game nào</b></div>`;
+  else grid.innerHTML = list.map(g => `
+    <div class="card" data-id="${g.id}">
+      <div class="cover" style="${g.images[0] ? `background-image:url('${esc(imgUrl(g.images[0]))}')` : ''}">${g.images[0] ? '' : ic('gamepad-2')}</div>
+      <div class="info"><div class="name" title="${esc(g.name)}">${esc(g.name)}</div>
+        <div class="tags">${g.genres.slice(0, 3).map(x => `<span class="tag">${esc(x)}</span>`).join('')}${g.genres.length > 3 ? `<span class="tag">+${g.genres.length - 3}</span>` : ''}</div>
+      </div>
+    </div>`).join('');
+  icons();
+}
+
+$('#genreList').addEventListener('click', async e => {
+  const del = e.target.closest('[data-delg]');
+  if (del) {
+    e.stopPropagation();
+    const gn = del.dataset.delg;
+    const using = games.filter(g => g.genres.includes(gn));
+    if (!confirm(`Xoá thể loại "${gn}"?` + (using.length ? `\n${using.length} game đang dùng thể loại này sẽ bị gỡ nhãn (game không bị xoá).` : ''))) return;
+    try {
+      for (const g of using) {
+        const ng = g.genres.filter(x => x !== gn);
+        ck(await sb.from('games').update({ genres: ng }).eq('id', g.id)); g.genres = ng;
+      }
+      ck(await sb.from('genres').delete().eq('name', gn));
+      genres = genres.filter(x => x.name !== gn);
+      if (filterGenre === gn) filterGenre = null;
+      render();
+    } catch (err) { fail(err); }
+    return;
+  }
+  const it = e.target.closest('.genre-item'); if (!it) return;
+  filterGenre = it.dataset.g || null; render();
+});
+$('#grid').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openDetail(c.dataset.id); });
+
+/* ---------- Search suggestions ----------
+   Gõ phím: chỉ hiện gợi ý, danh sách game KHÔNG đổi.
+   Enter (chưa chọn mục nào) hoặc bấm "Tìm ...": lọc danh sách theo từ khoá.
+   Chọn 1 game: mở game đó. Chọn 1 thể loại: lọc theo thể loại. */
+let sgItems = [], sgActive = -1, appliedQ = '';
+const searchIn = $('#search'), sgBox = $('#suggest');
+
+function applySearch(raw) {
+  appliedQ = raw.trim();
+  closeSuggest(); syncSearchUI(); render();
+}
+function syncSearchUI() {
+  const raw = searchIn.value.trim();
+  $('#searchClear').hidden = !raw; $('#searchKbd').hidden = !!raw;
+}
+function buildSuggest() {
+  const raw = searchIn.value.trim(), q = fold(raw);
+  syncSearchUI();
+  if (!q) { closeSuggest(); return; }
+  const rank = name => { const f = fold(name); return f.startsWith(q) ? 0 : f.split(/\s+/).some(w => w.startsWith(q)) ? 1 : 2; };
+  const mm = games.filter(g => fold(g.name).includes(q)).sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name, 'vi'));
+  const gm = genres.filter(g => fold(g.name).includes(q)).sort((a, b) => rank(a.name) - rank(b.name)).slice(0, 3);
+  const shown = mm.slice(0, 6);
+  // sgItems theo đúng thứ tự hiển thị
+  sgItems = [{ type: 'all' }, ...shown.map(g => ({ type: 'game', id: g.id })), ...gm.map(g => ({ type: 'genre', name: g.name }))];
+  sgActive = -1;
+
+  let i = 0;
+  let h = `<div class="sg-item sg-all" data-i="${i++}"><div class="gi">${ic('search')}</div>
+    <div class="t"><div class="n">Tìm "<b>${esc(raw)}</b>" trong danh sách</div><div class="s">${mm.length} game khớp</div></div>${ic('corner-down-left', 'go')}</div>`;
+  if (shown.length) {
+    h += `<div class="sg-group">Game${mm.length > shown.length ? ` · ${mm.length} kết quả` : ''}</div>`;
+    h += shown.map(g => {
+      const cover = g.images[0] ? `style="background-image:url('${esc(imgUrl(g.images[0]))}')"` : '';
+      return `<div class="sg-item" data-i="${i++}"><div class="th" ${cover}>${g.images[0] ? '' : ic('gamepad-2')}</div>
+        <div class="t"><div class="n">${highlight(g.name, raw)}</div><div class="s">${esc(g.genres.join(' · ') || 'Chưa có thể loại')}</div></div>${ic('corner-down-left', 'go')}</div>`;
+    }).join('');
+  }
+  if (gm.length) {
+    h += `<div class="sg-group">Thể loại</div>`;
+    h += gm.map(g => {
+      const n = games.filter(x => x.genres.includes(g.name)).length;
+      return `<div class="sg-item" data-i="${i++}"><div class="gi">${ic('tag')}</div>
+        <div class="t"><div class="n">${highlight(g.name, raw)}</div><div class="s">${n} game</div></div>${ic('corner-down-left', 'go')}</div>`;
+    }).join('');
+  }
+  h += `<div class="sg-foot"><span><b>↑↓</b>chọn</span><span><b>Enter</b>tìm / mở</span><span><b>Esc</b>đóng</span></div>`;
+  sgBox.innerHTML = h;
+  sgBox.classList.add('open');
+  paintActive(); icons();
+}
+function paintActive() {
+  sgBox.querySelectorAll('.sg-item').forEach(el => el.classList.toggle('active', +el.dataset.i === sgActive));
+  sgBox.querySelector('.sg-item.active')?.scrollIntoView({ block: 'nearest' });
+}
+function closeSuggest() { sgBox.classList.remove('open'); sgActive = -1; }
+function chooseSuggest(i) {
+  const it = sgItems[i]; if (!it) return;
+  if (it.type === 'all') { applySearch(searchIn.value); searchIn.blur(); }
+  else if (it.type === 'game') { closeSuggest(); openDetail(it.id); }
+  else { filterGenre = it.name; searchIn.value = ''; applySearch(''); searchIn.blur(); }
+}
+searchIn.addEventListener('input', () => {
+  buildSuggest();
+  if (!searchIn.value.trim() && appliedQ) applySearch(''); // xoá hết chữ thì bỏ lọc
+});
+searchIn.addEventListener('focus', () => { if (searchIn.value.trim()) buildSuggest(); });
+searchIn.addEventListener('keydown', e => {
+  const open = sgBox.classList.contains('open');
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (!open) { buildSuggest(); return; }
+    const n = sgItems.length; if (!n) return;
+    sgActive = e.key === 'ArrowDown' ? (sgActive + 1) % n : (sgActive <= 0 ? n - 1 : sgActive - 1);
+    paintActive();
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (open && sgActive >= 0) chooseSuggest(sgActive);
+    else { applySearch(searchIn.value); searchIn.blur(); }
+  } else if (e.key === 'Escape') {
+    e.stopPropagation();
+    if (open) closeSuggest(); else searchIn.blur();
+  }
+});
+sgBox.addEventListener('mousedown', e => {
+  const it = e.target.closest('.sg-item'); if (!it) return;
+  e.preventDefault(); chooseSuggest(+it.dataset.i);
+});
+sgBox.addEventListener('mousemove', e => {
+  const it = e.target.closest('.sg-item'); if (it && +it.dataset.i !== sgActive) { sgActive = +it.dataset.i; paintActive(); }
+});
+$('#searchClear').onclick = () => { searchIn.value = ''; applySearch(''); searchIn.focus(); };
+document.addEventListener('click', e => { if (!$('#searchWrap').contains(e.target)) closeSuggest(); });
+document.addEventListener('keydown', e => {
+  if ($('#app').hidden || document.querySelector('.overlay.open')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' || (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName))) {
+    e.preventDefault(); searchIn.focus(); searchIn.select();
+  }
+});
+
+/* ---------- Modal helpers ---------- */
+function openOv(id) { $(id).classList.add('open'); document.body.style.overflow = 'hidden'; }
+function closeOv(el) { el.classList.remove('open'); if (!document.querySelector('.overlay.open')) document.body.style.overflow = ''; }
+document.querySelectorAll('.overlay').forEach(ov => {
+  ov.addEventListener('mousedown', e => { if (e.target === ov) closeOv(ov); });
+  ov.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeOv(ov)));
+});
+
+/* ---------- Detail ---------- */
+let media = [], mediaIdx = 0;
+function openDetail(id) {
+  const g = games.find(x => x.id === id); if (!g) return;
+  media = g.images.map(p => ({ type: 'img', src: imgUrl(p) }));
+  g.links.forEach(l => { const y = ytId(l.url); if (y) media.push({ type: 'yt', id: y, url: safeUrl(l.url) }); });
+
+  $('#dName').textContent = g.name;
+  const otherLinks = g.links.filter(l => safeUrl(l.url));
+  const dl = safeUrl(g.download_url);
+  const cover = g.images[0] ? imgUrl(g.images[0]) : '';
+  const date = new Date(g.created_at).toLocaleDateString('vi-VN');
+
+  $('#dBody').innerHTML = `
+    <div class="detail">
+      <div>
+        <div class="viewer" id="viewer"></div>
+        <div class="thumbs" id="thumbs">${media.length > 1 ? media.map((m, i) =>
+          `<div class="thumb" data-i="${i}" style="background-image:url('${esc(m.type === 'yt' ? `https://img.youtube.com/vi/${m.id}/mqdefault.jpg` : m.src)}')">${m.type === 'yt' ? ic('play') : ''}</div>`).join('') : ''}</div>
+      </div>
+      <div class="side">
+        <div class="cover-big" style="${cover ? `background-image:url('${esc(cover)}')` : ''}"></div>
+        <div class="desc">${g.description ? esc(g.description) : '<i style="color:var(--muted)">Chưa có mô tả.</i>'}</div>
+        <div class="meta-row">${ic('tags')}<b>Thể loại</b></div>
+        <div class="tags">${g.genres.length ? g.genres.map(x => `<span class="tag">${esc(x)}</span>`).join('') : '<span style="font-size:12px;color:var(--muted)">—</span>'}</div>
+        <div class="meta-row">${ic('calendar')}<b>Ngày thêm</b>${date}</div>
+        <div class="detail-actions">
+          <button class="btn" id="dEdit">${ic('pencil')}Sửa</button>
+          <button class="btn btn-danger" id="dDel">${ic('trash-2')}Xoá</button>
+        </div>
+      </div>
+    </div>
+    <div class="dl-box">
+      <h3>Tải ${esc(g.name)}</h3>
+      ${dl ? `<a class="btn-green" href="${esc(dl)}" target="_blank" rel="noopener">${ic('download')}Download</a>` : `<span style="color:var(--muted)">Chưa có link download</span>`}
+    </div>
+    ${otherLinks.length ? `<div class="links"><h4>Link mở rộng</h4>${otherLinks.map(l => {
+      const u = safeUrl(l.url), [name, cls] = linkIcon(u);
+      return `<a class="link-btn" href="${esc(u)}" target="_blank" rel="noopener"><span class="ic ${cls}">${ic(name)}</span><span>${esc(l.label || u)}</span><span class="url">${esc(u)}</span>${ic('external-link', 'ext')}</a>`;
+    }).join('')}</div>` : ''}
+  `;
+  showMedia(0);
+  $('#thumbs').onclick = e => { const t = e.target.closest('.thumb'); if (t) showMedia(+t.dataset.i); };
+  $('#dEdit').onclick = () => { closeOv($('#detailOv')); openEdit(id); };
+  $('#dDel').onclick = () => deleteGame(id);
+  openOv('#detailOv');
+  icons();
+}
+function showMedia(i) {
+  const v = $('#viewer');
+  if (!media.length) { v.innerHTML = `<div class="noimg">${ic('image-off')}Chưa có ảnh</div>`; icons(); return; }
+  mediaIdx = (i + media.length) % media.length;
+  const m = media[mediaIdx];
+  v.innerHTML = m.type === 'img'
+    ? `<img src="${esc(m.src)}">`
+    : `<img src="https://img.youtube.com/vi/${m.id}/hqdefault.jpg" style="width:100%;height:100%;object-fit:cover"><a class="play" href="${esc(m.url)}" target="_blank" rel="noopener" title="Xem trên YouTube"><span>${ic('play')}</span></a>`;
+  if (media.length > 1) v.insertAdjacentHTML('beforeend', `<button class="nav prev">${ic('chevron-left')}</button><button class="nav next">${ic('chevron-right')}</button>`);
+  v.querySelector('.prev')?.addEventListener('click', () => showMedia(mediaIdx - 1));
+  v.querySelector('.next')?.addEventListener('click', () => showMedia(mediaIdx + 1));
+  document.querySelectorAll('#thumbs .thumb').forEach((t, k) => t.classList.toggle('active', k === mediaIdx));
+  document.querySelector('#thumbs .thumb.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  icons();
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { const o = [...document.querySelectorAll('.overlay.open')].pop(); if (o) closeOv(o); }
+  if ($('#detailOv').classList.contains('open') && !$('#editOv').classList.contains('open')) {
+    if (e.key === 'ArrowLeft') showMedia(mediaIdx - 1);
+    if (e.key === 'ArrowRight') showMedia(mediaIdx + 1);
+  }
+});
+
+async function deleteGame(id) {
+  const g = games.find(x => x.id === id);
+  if (!confirm(`Xoá game "${g.name}"? Ảnh của game cũng bị xoá. Không thể hoàn tác.`)) return;
+  try {
+    ck(await sb.from('games').delete().eq('id', id));
+    await removeImages(g.images).catch(console.warn);
+    games = games.filter(x => x.id !== id);
+    closeOv($('#detailOv')); render(); toast('Đã xoá game');
+  } catch (err) { fail(err); }
+}
+
+/* ---------- Edit form ---------- */
+let editId = null, fGen = new Set(), fImgs = []; // fImgs: {path?, url, blob?, isNew}
+
+function renderChips() {
+  $('#fGenres').innerHTML = genreNames().map(g => `<span class="chip ${fGen.has(g) ? 'on' : ''}" data-g="${esc(g)}">${fGen.has(g) ? ic('check') : ''}${esc(g)}</span>`).join('');
+  icons();
+}
+$('#fGenres').addEventListener('click', e => {
+  const c = e.target.closest('.chip'); if (!c) return;
+  const g = c.dataset.g; fGen.has(g) ? fGen.delete(g) : fGen.add(g); renderChips();
+});
+async function addGenreFromInput() {
+  const v = $('#fNewGenre').value.trim(); if (!v) return;
+  try { fGen.add(await ensureGenre(v)); $('#fNewGenre').value = ''; renderChips(); render(); }
+  catch (err) { fail(err); }
+}
+$('#fAddGenre').onclick = addGenreFromInput;
+$('#fNewGenre').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addGenreFromInput(); } });
+
+function renderImgs() {
+  $('#fImgs').innerHTML = fImgs.map((im, i) => `
+    <div class="img-item ${i === 0 ? 'cover-sel' : ''}" data-i="${i}" style="background-image:url('${esc(im.url)}')" title="Bấm để đặt làm ảnh bìa">
+      <span class="mk ${i === 0 ? 'is' : ''}">${i === 0 ? ic('star') + 'Ảnh bìa' : '#' + (i + 1)}</span>
+      <button class="rm" data-rm="${i}" title="Gỡ ảnh" type="button">${ic('x')}</button>
+    </div>`).join('');
+  $('#drop').style.display = fImgs.length >= MAX_IMG ? 'none' : '';
+  icons();
+}
+$('#fImgs').addEventListener('click', e => {
+  const rm = e.target.closest('[data-rm]');
+  if (rm) { const [x] = fImgs.splice(+rm.dataset.rm, 1); if (x.isNew) URL.revokeObjectURL(x.url); renderImgs(); return; }
+  const it = e.target.closest('.img-item');
+  if (it) { const [x] = fImgs.splice(+it.dataset.i, 1); fImgs.unshift(x); renderImgs(); }
+});
+function addFiles(files) {
+  let imgs = [...files].filter(f => f.type.startsWith('image/'));
+  const big = imgs.filter(f => f.size > MAX_SIZE);
+  if (big.length) toast(`Bỏ qua ${big.length} ảnh lớn hơn 20MB`, 3000);
+  imgs = imgs.filter(f => f.size <= MAX_SIZE);
+  const room = MAX_IMG - fImgs.length;
+  if (imgs.length > room) toast(`Tối đa ${MAX_IMG} ảnh — chỉ thêm ${Math.max(room, 0)} ảnh đầu.`);
+  imgs.slice(0, Math.max(room, 0)).forEach(f => fImgs.push({ blob: f, url: URL.createObjectURL(f), isNew: true }));
+  renderImgs();
+}
+const drop = $('#drop');
+drop.onclick = () => $('#fFiles').click();
+$('#fFiles').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); });
+document.addEventListener('paste', e => {
+  if (!$('#editOv').classList.contains('open')) return;
+  const files = [...e.clipboardData.items].filter(i => i.kind === 'file').map(i => i.getAsFile()).filter(Boolean);
+  if (files.length) { e.preventDefault(); addFiles(files); }
+});
+
+function addLinkRow(label = '', url = '') {
+  const row = document.createElement('div'); row.className = 'link-row';
+  row.innerHTML = `<input class="lk-label" placeholder="Tên (VD: Trailer)"><input class="lk-url" placeholder="https://..."><button title="Xoá link" type="button">${ic('trash-2')}</button>`;
+  row.querySelector('.lk-label').value = label; row.querySelector('.lk-url').value = url;
+  row.querySelector('button').onclick = () => row.remove();
+  const urlIn = row.querySelector('.lk-url'), lbIn = row.querySelector('.lk-label');
+  urlIn.addEventListener('change', () => { if (!lbIn.value.trim() && ytId(urlIn.value)) lbIn.value = 'YouTube'; });
+  $('#fLinks').appendChild(row);
+  icons();
+}
+$('#fAddLink').onclick = () => addLinkRow();
+
+function openEdit(id = null) {
+  editId = id;
+  const g = id ? games.find(x => x.id === id) : null;
+  $('#eTitle').textContent = g ? 'Sửa game' : 'Thêm game';
+  $('#fName').value = g?.name || '';
+  $('#fDesc').value = g?.description || '';
+  $('#fDownload').value = g?.download_url || '';
+  fGen = new Set(g?.genres || []);
+  fImgs = (g?.images || []).map(p => ({ path: p, url: imgUrl(p), isNew: false }));
+  $('#fLinks').innerHTML = '';
+  (g?.links?.length ? g.links : [{ label: 'YouTube', url: '' }]).forEach(l => addLinkRow(l.label, l.url));
+  renderChips(); renderImgs();
+  openOv('#editOv'); setTimeout(() => $('#fName').focus(), 50);
+}
+$('#btnAdd').onclick = () => openEdit();
+
+$('#fSave').onclick = async () => {
+  const name = $('#fName').value.trim();
+  if (!name) { toast('Nhập tên game đã nhé'); $('#fName').focus(); return; }
+  const btn = $('#fSave'), lbl = btn.querySelector('span'); btn.disabled = true;
+  const links = [...document.querySelectorAll('#fLinks .link-row')]
+    .map(r => ({ label: r.querySelector('.lk-label').value.trim(), url: r.querySelector('.lk-url').value.trim() }))
+    .filter(l => l.url);
+  const old = editId ? games.find(x => x.id === editId) : null;
+  const id = old?.id || crypto.randomUUID();
+  try {
+    const newOnes = fImgs.filter(i => i.isNew);
+    let n = 0;
+    for (const im of newOnes) {
+      lbl.textContent = `Đang tải ảnh ${++n}/${newOnes.length}...`;
+      im.path = await uploadImage(id, im.blob); im.isNew = false;
+    }
+    lbl.textContent = 'Đang lưu...';
+    const row = {
+      id, name, description: $('#fDesc').value.trim(), download_url: $('#fDownload').value.trim(),
+      genres: genreNames().filter(x => fGen.has(x)), images: fImgs.map(i => i.path), links,
+      updated_at: new Date().toISOString(),
+    };
+    const saved = ck(await sb.from('games').upsert(row).select().single());
+    const keep = new Set(row.images);
+    await removeImages((old?.images || []).filter(p => !keep.has(p))).catch(console.warn);
+    if (old) Object.assign(old, saved); else games.unshift(saved);
+    closeOv($('#editOv')); render(); toast(old ? 'Đã lưu thay đổi' : 'Đã thêm game');
+    openDetail(id);
+  } catch (err) { fail(err); }
+  finally { btn.disabled = false; lbl.textContent = 'Lưu game'; }
+};
+
+/* ---------- Menu: export / import / logout ---------- */
+$('#btnMenu').onclick = e => { e.stopPropagation(); $('#menu').classList.toggle('open'); };
+document.addEventListener('click', () => $('#menu').classList.remove('open'));
+
+$('#btnReload').onclick = async () => { try { await loadAll(); render(); toast('Đã tải lại'); } catch (err) { fail(err); } };
+
+$('#btnExport').onclick = () => {
+  const data = { app: 'kho-game', version: 2, exportedAt: new Date().toISOString(), genres: genreNames(),
+    games: games.map(g => ({ ...g, image_urls: g.images.map(imgUrl) })) };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  a.download = `kho-game-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+
+$('#btnImport').onclick = () => $('#importFile').click();
+$('#importFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (data.app !== 'kho-game') throw new Error('File không đúng định dạng Kho Game');
+    if (!confirm(`Nhập ${data.games.length} game từ file?\nGame trùng sẽ được cập nhật, game khác giữ nguyên.`)) return;
+    for (const gn of data.genres || []) await ensureGenre(gn);
+    const v1Images = new Map((data.images || []).map(i => [i.id, i.data])); // bản cũ lưu ảnh trong file
+    let n = 0;
+    for (const g of data.games) {
+      toast(`Đang nhập ${++n}/${data.games.length}: ${g.name}`, 60000);
+      if (data.version === 1) {
+        const id = crypto.randomUUID(), paths = [];
+        for (const imId of g.images || []) {
+          const d = v1Images.get(imId); if (!d) continue;
+          paths.push(await uploadImage(id, await (await fetch(d)).blob()));
+        }
+        ck(await sb.from('games').insert({
+          id, name: g.name, description: g.desc || '', download_url: g.download || '',
+          genres: g.genres || [], images: paths, links: g.links || [],
+          created_at: new Date(g.createdAt || Date.now()).toISOString(),
+        }));
+      } else {
+        const { image_urls, owner, ...row } = g;
+        ck(await sb.from('games').upsert(row));
+      }
+    }
+    await loadAll(); render(); toast(`Đã nhập ${data.games.length} game`);
+  } catch (err) { fail(err); }
+};
+
+$('#btnLogout').onclick = async () => { await sb.auth.signOut(); };
+
+/* ---------- Auth & init ---------- */
+function showScreen(which) {
+  $('#setupGate').hidden = which !== 'setup';
+  $('#loginGate').hidden = which !== 'login';
+  $('#app').hidden = which !== 'app';
+  syncHeader();
+}
+function syncHeader() { const h = document.querySelector('header'); if (h.offsetHeight) document.documentElement.style.setProperty('--hdr', h.offsetHeight + 'px'); }
+window.addEventListener('resize', syncHeader);
+$('#loginForm').onsubmit = async e => {
+  e.preventDefault();
+  const btn = $('#lBtn'); btn.disabled = true; $('#lErr').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('#lEmail').value.trim(), password: $('#lPass').value });
+  btn.disabled = false;
+  if (error) $('#lErr').textContent = error.message === 'Invalid login credentials' ? 'Sai email hoặc mật khẩu.' : error.message;
+};
+
+async function enterApp(session) {
+  if (user?.id === session.user.id) return;
+  user = session.user;
+  $('#who').textContent = user.email;
+  showScreen('app');
+  $('#grid').innerHTML = `<div class="empty" style="grid-column:1/-1">${ic('loader')}<b>Đang tải...</b></div>`; icons();
+  try { await loadAll(); render(); } catch (err) { fail(err); }
+}
+
+icons();
+(async () => {
+  if (!CFG.url || !CFG.anonKey || !window.supabase) { showScreen('setup'); return; }
+  sb = supabase.createClient(CFG.url, CFG.anonKey);
+  sb.auth.onAuthStateChange((_ev, session) => {
+    if (session) setTimeout(() => enterApp(session));
+    else { user = null; games = []; genres = []; showScreen('login'); }
+  });
+})();
+</script>
+</body>
+</html>
