@@ -2,238 +2,487 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0710">
 <title>Kho Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <script src="config.js"></script>
 <style>
   :root{
-    --bg:#171a21; --bg2:#1b2838; --panel:#233246; --panel2:#2a3f5a; --line:#34495e;
-    --text:#c7d5e0; --muted:#8f98a0; --white:#fff; --accent:#66c0f4; --green:#5c7e10; --green2:#75b022;
-    --red:#c0392b;
+    --bg:#0a0710; --bg2:#100b19; --surface:#161022; --surface2:#1f1630; --surface3:#2a1f40;
+    --line:#2c2244; --line2:#3b2d5c;
+    --text:#e9e4f5; --muted:#9b90b6; --dim:#6f6590;
+    --accent:#a855f7; --accent2:#d946ef; --violet:#7c3aed;
+    --grad:linear-gradient(135deg,#7c3aed 0%,#a855f7 50%,#d946ef 100%);
+    --glow:0 0 0 1px rgba(168,85,247,.45),0 10px 30px -8px rgba(168,85,247,.55);
+    --danger:#f43f5e; --ok:#34d399;
+    --r:12px; --r-sm:8px;
   }
-  *{box-sizing:border-box}
-  body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:linear-gradient(180deg,var(--bg) 0,var(--bg2) 400px);color:var(--text);min-height:100vh}
-  button{font:inherit;cursor:pointer;border:0;border-radius:3px}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:"Be Vietnam Pro","Segoe UI",Arial,sans-serif;color:var(--text);min-height:100vh;
+       background:radial-gradient(1200px 500px at 85% -10%,rgba(124,58,237,.18),transparent 60%),
+                  radial-gradient(900px 400px at -10% 10%,rgba(217,70,239,.08),transparent 60%),var(--bg);
+       background-attachment:fixed}
+  button{font:inherit;cursor:pointer;border:0;color:inherit}
   button:disabled{opacity:.6;cursor:wait}
-  input,textarea{font:inherit;background:#0e141b;border:1px solid var(--line);color:var(--white);border-radius:3px;padding:8px 10px;width:100%}
-  input:focus,textarea:focus{outline:1px solid var(--accent)}
+  input,textarea{font:inherit;background:var(--bg2);border:1px solid var(--line);color:#fff;border-radius:var(--r-sm);padding:10px 12px;width:100%;transition:border-color .15s,box-shadow .15s}
+  input::placeholder,textarea::placeholder{color:var(--dim)}
+  input:focus,textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(168,85,247,.18)}
   a{color:var(--accent)}
   [hidden]{display:none!important}
   svg.lucide{width:16px;height:16px;stroke-width:2;flex-shrink:0;vertical-align:middle}
+  ::-webkit-scrollbar{width:10px;height:8px}
+  ::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:8px;border:2px solid var(--bg)}
+  ::-webkit-scrollbar-track{background:transparent}
 
-  header{position:sticky;top:0;z-index:30;background:rgba(23,26,33,.96);border-bottom:1px solid #000;display:flex;align-items:center;gap:12px;padding:10px 20px}
-  header h1{margin:0;font-size:20px;letter-spacing:2px;color:var(--white);white-space:nowrap;display:flex;align-items:center;gap:8px}
-  header h1 svg.lucide{width:22px;height:22px;color:var(--accent)}
-  header h1 span{color:var(--accent)}
+  /* ---------- Buttons ---------- */
+  .btn{background:var(--surface2);color:var(--text);padding:9px 15px;border-radius:var(--r-sm);display:inline-flex;align-items:center;gap:8px;justify-content:center;font-weight:500;border:1px solid var(--line);transition:background .15s,border-color .15s,transform .1s;text-decoration:none;white-space:nowrap}
+  .btn:hover{background:var(--surface3);border-color:var(--line2)}
+  .btn:active{transform:scale(.97)}
+  .btn.icon{padding:9px}
+  .btn-primary{background:var(--grad);border:0;color:#fff;font-weight:600;box-shadow:0 6px 20px -6px rgba(168,85,247,.7)}
+  .btn-primary:hover{background:var(--grad);filter:brightness(1.12)}
+  .btn-ghost{background:transparent;border-color:var(--line2)}
+  .btn-danger{background:rgba(244,63,94,.1);border-color:rgba(244,63,94,.3);color:#fda4af}
+  .btn-danger:hover{background:var(--danger);border-color:var(--danger);color:#fff}
+  .btn-lg{padding:13px 24px;font-size:15px;border-radius:10px}
+  .btn-lg svg.lucide{width:18px;height:18px}
+
+  /* ---------- Header ---------- */
+  header{position:sticky;top:0;z-index:30;background:rgba(10,7,16,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:12px 24px}
+  .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;font-weight:800;letter-spacing:1px;font-size:19px;white-space:nowrap;cursor:pointer;background:none;padding:0}
+  .logo .mark{width:34px;height:34px;border-radius:10px;background:var(--grad);display:grid;place-items:center;box-shadow:0 4px 16px -4px rgba(168,85,247,.8)}
+  .logo .mark svg.lucide{width:19px;height:19px;color:#fff}
+  .logo b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
   .spacer{flex:1}
-  .btn{background:var(--panel2);color:var(--white);padding:8px 14px;display:inline-flex;align-items:center;gap:7px;justify-content:center}
-  .btn:hover{background:#3d5a80}
-  .btn.icon{padding:8px 9px}
-  .btn-primary{background:linear-gradient(90deg,#47bfff,#1a44c2);color:#fff}
-  .btn-primary:hover{filter:brightness(1.15)}
-  .btn-green{background:linear-gradient(90deg,var(--green2),var(--green));color:#d2efa9;font-weight:600}
-  .btn-green:hover{filter:brightness(1.15);color:#fff}
-  .btn-danger{background:#5a1d1d;color:#ffb3b3}
-  .btn-danger:hover{background:var(--red);color:#fff}
 
-  /* ---- Search + suggestions ---- */
-  .search-wrap{position:relative;flex:1;max-width:440px}
-  .search-wrap > svg.lucide{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
-  .search-wrap input{padding-left:34px;padding-right:56px}
-  .search-wrap .kbd{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:1px 6px;pointer-events:none}
-  .search-wrap .clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;color:var(--muted);padding:4px;display:flex}
-  .search-wrap .clear:hover{color:#fff}
-  .suggest{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#1e2a3a;border:1px solid #000;border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.6);overflow:hidden;display:none;z-index:40}
-  .suggest.open{display:block;animation:pop .12s ease-out}
-  .sg-group{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:10px 12px 4px}
-  .sg-item{display:flex;align-items:center;gap:10px;padding:7px 12px;cursor:pointer}
-  .sg-item.active{background:var(--panel2)}
-  .sg-item .th{width:64px;aspect-ratio:16/9;border-radius:3px;background:#0e141b center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--muted);flex-shrink:0}
-  .sg-item .gi{width:28px;height:28px;border-radius:50%;background:rgba(103,193,245,.15);color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  /* ---------- Search + suggestions ---------- */
+  .search-wrap{position:relative;flex:1;max-width:460px;margin-left:10px}
+  .search-wrap > svg.lucide{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+  .search-wrap input{padding-left:38px;padding-right:60px;border-radius:999px;background:var(--surface)}
+  .search-wrap .kbd{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);border:1px solid var(--line2);border-radius:6px;padding:1px 6px;pointer-events:none}
+  .search-wrap .clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;color:var(--muted);padding:5px;display:flex;border-radius:50%}
+  .search-wrap .clear:hover{color:#fff;background:var(--surface3)}
+  .pop{background:rgba(22,16,34,.97);backdrop-filter:blur(14px);border:1px solid var(--line2);border-radius:var(--r);box-shadow:0 20px 50px -10px rgba(0,0,0,.8),0 0 0 1px rgba(168,85,247,.08)}
+  .suggest{position:absolute;left:0;right:0;top:calc(100% + 8px);overflow:hidden;display:none;z-index:40}
+  .suggest.open{display:block;animation:popin .14s ease-out}
+  .sg-group{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--dim);padding:12px 14px 4px;font-weight:600}
+  .sg-item{display:flex;align-items:center;gap:11px;padding:8px 14px;cursor:pointer}
+  .sg-item.active{background:var(--surface3)}
+  .sg-item .th{width:64px;aspect-ratio:16/9;border-radius:6px;background:var(--bg2) center/cover no-repeat;display:grid;place-items:center;color:var(--dim);flex-shrink:0}
+  .sg-item .gi{width:30px;height:30px;border-radius:9px;background:rgba(168,85,247,.15);color:var(--accent);display:grid;place-items:center;flex-shrink:0}
   .sg-item .t{min-width:0;flex:1}
   .sg-item .n{color:#fff;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sg-item .s{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .sg-item mark{background:none;color:var(--accent);font-weight:700}
+  .sg-item mark{background:none;color:var(--accent2);font-weight:700}
   .sg-item .go{color:var(--muted);opacity:0}
   .sg-item.active .go{opacity:1}
-  .sg-empty{padding:16px 12px;color:var(--muted);font-size:13px;display:flex;align-items:center;gap:8px}
-  .sg-all .n b{color:var(--accent)}
-  .q-chip{display:inline-flex;align-items:center;gap:4px;background:rgba(103,193,245,.15);color:var(--accent);padding:1px 4px 1px 8px;border-radius:10px}
-  .q-chip button{background:none;color:var(--accent);padding:2px;display:flex}
-  .q-chip button:hover{color:#fff}
-  .q-chip svg.lucide{width:12px;height:12px}
-  .sg-foot{border-top:1px solid var(--line);padding:7px 12px;font-size:11px;color:var(--muted);display:flex;gap:14px}
-  .sg-foot b{border:1px solid var(--line);border-radius:3px;padding:0 5px;font-weight:400;margin-right:3px}
+  .sg-all .n b{color:var(--accent2)}
+  .sg-foot{border-top:1px solid var(--line);padding:8px 14px;font-size:11px;color:var(--muted);display:flex;gap:14px}
+  .sg-foot b{border:1px solid var(--line2);border-radius:5px;padding:0 5px;font-weight:400;margin-right:3px}
 
-  /* ---- Custom dropdown ---- */
+  /* ---------- Custom dropdown ---------- */
   .dd{position:relative}
-  .dd-btn{background:#0e141b;border:1px solid var(--line);color:var(--white);padding:7px 10px;display:flex;align-items:center;gap:8px;min-width:170px;border-radius:3px}
+  .dd-btn{background:var(--surface);border:1px solid var(--line);padding:8px 12px;display:flex;align-items:center;gap:8px;min-width:160px;border-radius:999px;font-size:14px}
   .dd-btn:hover,.dd.open .dd-btn{border-color:var(--accent)}
   .dd-btn .lbl{flex:1;text-align:left;white-space:nowrap}
   .dd-btn .chev{color:var(--muted);transition:transform .15s}
   .dd.open .dd-btn .chev{transform:rotate(180deg)}
   .dd-btn > svg.lucide:first-child{color:var(--accent)}
-  .dd-menu{position:absolute;top:calc(100% + 6px);left:0;min-width:100%;background:#1e2a3a;border:1px solid #000;border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.6);padding:5px;display:none;z-index:40}
-  .dd.open .dd-menu{display:block;animation:pop .12s ease-out}
-  .dd-opt{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:4px;cursor:pointer;white-space:nowrap;font-size:14px}
-  .dd-opt:hover,.dd-opt.hl{background:var(--panel2);color:#fff}
+  .dd-menu{position:absolute;top:calc(100% + 8px);right:0;min-width:100%;padding:6px;display:none;z-index:40}
+  .dd.open .dd-menu{display:block;animation:popin .14s ease-out}
+  .dd-opt{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:8px;cursor:pointer;white-space:nowrap;font-size:14px}
+  .dd-opt:hover,.dd-opt.hl{background:var(--surface3);color:#fff}
   .dd-opt .ck{margin-left:auto;color:var(--accent);visibility:hidden}
   .dd-opt.sel{color:#fff}
   .dd-opt.sel .ck{visibility:visible}
   .dd-opt > svg.lucide:first-child{color:var(--muted)}
   .dd-opt.sel > svg.lucide:first-child{color:var(--accent)}
-  @keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  @keyframes popin{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
 
-  .layout{display:flex;align-items:flex-start}
-  aside{width:240px;flex-shrink:0;position:sticky;top:var(--hdr,57px);height:calc(100vh - var(--hdr,57px));overflow-y:auto;
-        background:rgba(14,20,27,.55);border-right:1px solid #000;padding:16px 10px 20px}
-  aside::-webkit-scrollbar{width:8px}
-  aside::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
-  aside h3{font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:1px;margin:0 0 8px;padding:0 10px;display:flex;align-items:center;gap:6px}
-  aside h3 svg.lucide{width:14px;height:14px}
-  .genre-item{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-radius:3px;cursor:pointer;font-size:14px}
-  .genre-item:hover{background:var(--panel)}
-  .genre-item.active{background:var(--accent);color:#0b1520;font-weight:600}
-  .genre-item .r{display:flex;align-items:center}
-  .genre-item .count{font-size:12px;opacity:.7}
-  .genre-item .x{display:none;margin-left:6px;color:#ff8f8f;padding:0 2px}
-  .genre-item .x svg.lucide{width:14px;height:14px}
-  .genre-item:hover .x{display:flex}
-  .genre-item.active .x{color:#5a1d1d}
-
-  main{flex:1;min-width:0;padding:20px 24px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
-  .card{background:var(--panel);border-radius:4px;overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s}
-  .card:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.5)}
-  .card .cover{aspect-ratio:16/9;background:#0e141b center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--muted)}
-  .card .cover svg.lucide{width:36px;height:36px;stroke-width:1.5}
-  .card .info{padding:10px 12px}
-  .card .name{color:var(--white);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-  .tag{background:rgba(103,193,245,.15);color:var(--accent);font-size:11px;padding:2px 7px;border-radius:2px}
-  .empty{text-align:center;padding:80px 20px;color:var(--muted)}
-  .empty svg.lucide{width:44px;height:44px;stroke-width:1.5;margin-bottom:10px}
-  .empty b{display:block;font-size:20px;color:var(--text);margin-bottom:8px}
-  .result-info{color:var(--muted);font-size:13px;margin-bottom:12px}
-
-  /* Login / setup */
-  .gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
-  .gate-box{background:var(--bg2);border:1px solid #000;box-shadow:0 10px 40px #000;border-radius:4px;padding:30px;width:100%;max-width:380px}
-  .gate-box h1{margin:0 0 6px;color:#fff;letter-spacing:2px;font-size:24px;display:flex;align-items:center;gap:8px}
-  .gate-box h1 svg.lucide{width:26px;height:26px;color:var(--accent)}
-  .gate-box h1 span{color:var(--accent)}
-  .gate-box p{color:var(--muted);font-size:13px;margin:0 0 20px;line-height:1.5}
-  .gate-box .inp{position:relative;margin-bottom:10px}
-  .gate-box .inp svg.lucide{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted)}
-  .gate-box .inp input{padding-left:34px}
-  .gate-box .btn{width:100%;padding:10px}
-  .gate-err{color:#ff8f8f;font-size:13px;min-height:18px;margin-top:10px}
-  .gate-box code{background:#0e141b;padding:1px 5px;border-radius:3px;color:var(--accent)}
-
-  /* Modal */
-  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:30px 10px}
-  .overlay.open{display:flex}
-  .modal{background:var(--bg2);border:1px solid #000;border-radius:4px;width:100%;max-width:1100px;box-shadow:0 10px 40px #000;position:relative}
-  .modal.small{max-width:720px}
-  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}
-  .modal-head h2{margin:0;color:var(--white);font-size:22px;font-weight:400}
-  .close{background:none;color:var(--muted);padding:4px;display:flex}
-  .close svg.lucide{width:22px;height:22px}
-  .close:hover{color:#fff}
-  .modal-body{padding:20px}
-
-  /* Detail - steam style */
-  .detail{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px}
-  .viewer{background:#000;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
-  .viewer img{max-width:100%;max-height:100%;object-fit:contain}
-  .viewer .noimg{color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:8px}
-  .viewer .noimg svg.lucide{width:40px;height:40px;stroke-width:1.5}
-  .viewer .play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-decoration:none}
-  .viewer .play span{background:rgba(0,0,0,.7);border:2px solid #fff;border-radius:50%;width:80px;height:80px;display:flex;align-items:center;justify-content:center;color:#fff}
-  .viewer .play span svg.lucide{width:34px;height:34px;fill:#fff;margin-left:4px}
-  .viewer .play:hover span{background:#c00}
-  .viewer .nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.5);color:#fff;width:40px;height:60px;display:flex;align-items:center;justify-content:center}
-  .viewer .nav svg.lucide{width:26px;height:26px}
-  .viewer .nav:hover{background:rgba(0,0,0,.8)}
-  .viewer .prev{left:0}.viewer .next{right:0}
-  .thumbs{display:flex;gap:6px;margin-top:8px;overflow-x:auto;padding-bottom:4px}
-  .thumb{width:116px;flex-shrink:0;aspect-ratio:16/9;background:#000 center/cover no-repeat;cursor:pointer;opacity:.55;border:2px solid transparent;position:relative;display:flex;align-items:center;justify-content:center;color:#fff}
-  .thumb svg.lucide{width:22px;height:22px;fill:#fff;filter:drop-shadow(0 0 4px #000)}
-  .thumb.active,.thumb:hover{opacity:1}
-  .thumb.active{border-color:var(--white)}
-  .side .cover-big{width:100%;aspect-ratio:16/9;background:#0e141b center/cover no-repeat;margin-bottom:12px}
-  .side .desc{font-size:13px;line-height:1.55;white-space:pre-wrap;color:var(--text);max-height:220px;overflow:auto}
-  .meta-row{font-size:12px;color:var(--muted);margin-top:12px;display:flex;align-items:center;gap:6px}
-  .meta-row svg.lucide{width:13px;height:13px}
-  .meta-row b{color:var(--muted);font-weight:400;text-transform:uppercase;width:76px}
-  .dl-box{margin-top:20px;background:linear-gradient(90deg,rgba(0,0,0,.25),rgba(0,0,0,.4));padding:16px 20px;border-radius:4px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-  .dl-box h3{margin:0;color:var(--white);font-weight:400}
-  .dl-box .btn-green{font-size:16px;padding:10px 26px;text-decoration:none;display:inline-flex;align-items:center;gap:8px;border-radius:2px}
-  .dl-box .btn-green svg.lucide{width:18px;height:18px}
-  .links{margin-top:16px}
-  .links h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:1px}
-  .link-btn{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.25);padding:9px 12px;margin-bottom:6px;border-radius:3px;text-decoration:none;color:var(--text);font-size:14px}
-  .link-btn:hover{background:var(--panel2);color:#fff}
-  .link-btn .ic{color:var(--accent);display:flex}
-  .link-btn .ic.yt{color:#ff4e45}
-  .link-btn .url{color:var(--muted);font-size:11px;margin-left:auto;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .link-btn .ext{color:var(--muted);width:14px;height:14px}
-  .detail-actions{display:flex;gap:8px;margin-top:16px}
-
-  /* Form */
-  .field{margin-bottom:16px}
-  .field label.lb{display:block;font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:1px;margin-bottom:6px}
-  .chips{display:flex;flex-wrap:wrap;gap:6px}
-  .chip{background:var(--panel);color:var(--text);padding:5px 11px;border-radius:14px;font-size:13px;user-select:none;cursor:pointer;border:1px solid transparent;display:inline-flex;align-items:center;gap:5px}
-  .chip svg.lucide{width:13px;height:13px}
-  .chip.on{background:var(--accent);color:#0b1520;font-weight:600}
-  .chip-add{display:flex;gap:6px;margin-top:8px}
-  .chip-add input{max-width:240px}
-  .drop{border:2px dashed var(--line);border-radius:4px;padding:18px;text-align:center;color:var(--muted);cursor:pointer;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:6px}
-  .drop svg.lucide{width:26px;height:26px;stroke-width:1.5}
-  .drop.over,.drop:hover{border-color:var(--accent);color:var(--accent)}
-  .img-list{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
-  .img-item{position:relative;aspect-ratio:16/9;background:#000 center/cover no-repeat;border-radius:3px;border:2px solid transparent;cursor:pointer}
-  .img-item.cover-sel{border-color:var(--green2)}
-  .img-item .rm{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.75);color:#fff;width:22px;height:22px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center}
-  .img-item .rm svg.lucide{width:13px;height:13px}
-  .img-item .rm:hover{background:var(--red)}
-  .img-item .mk{position:absolute;bottom:3px;left:3px;background:rgba(0,0,0,.75);color:#fff;font-size:10px;padding:2px 6px;display:flex;align-items:center;gap:3px}
-  .img-item .mk svg.lucide{width:10px;height:10px}
-  .img-item .mk.is{background:var(--green2)}
-  .link-row{display:grid;grid-template-columns:180px 1fr 36px;gap:6px;margin-bottom:6px}
-  .link-row button{background:#5a1d1d;color:#ffb3b3;display:flex;align-items:center;justify-content:center}
-  .link-row button:hover{background:var(--red);color:#fff}
-  .hint{font-size:12px;color:var(--muted);margin-top:4px}
-  .form-foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
-
+  /* ---------- Menu ---------- */
   .menu{position:relative}
-  .menu-list{display:none;position:absolute;right:0;top:calc(100% + 6px);background:#1e2a3a;border:1px solid #000;border-radius:6px;min-width:230px;z-index:40;box-shadow:0 12px 30px rgba(0,0,0,.6);padding:5px}
-  .menu.open .menu-list{display:block;animation:pop .12s ease-out}
-  .menu-list .who{padding:8px 10px 10px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line);margin-bottom:4px;word-break:break-all;display:flex;align-items:center;gap:7px}
-  .menu-list button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:none;color:var(--text);padding:8px 10px;border-radius:4px}
+  .menu-list{display:none;position:absolute;right:0;top:calc(100% + 8px);min-width:240px;z-index:40;padding:6px}
+  .menu.open .menu-list{display:block;animation:popin .14s ease-out}
+  .menu-list .who{padding:9px 11px 11px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line);margin-bottom:5px;word-break:break-all;display:flex;align-items:center;gap:8px}
+  .menu-list button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;padding:9px 11px;border-radius:8px}
   .menu-list button svg.lucide{color:var(--muted)}
-  .menu-list button:hover{background:var(--panel2);color:#fff}
-  .menu-list button.danger:hover{background:#5a1d1d;color:#ffb3b3}
+  .menu-list button:hover{background:var(--surface3);color:#fff}
+  .menu-list button.danger:hover{background:rgba(244,63,94,.15);color:#fda4af}
 
-  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);color:#fff;padding:10px 20px;border-radius:4px;box-shadow:0 4px 14px #000;z-index:100;opacity:0;transition:opacity .2s;pointer-events:none}
-  .toast.show{opacity:1}
+  /* ---------- Layout ---------- */
+  .layout{display:flex;align-items:flex-start}
+  aside{width:236px;flex-shrink:0;position:sticky;top:var(--hdr,60px);height:calc(100vh - var(--hdr,60px));overflow-y:auto;border-right:1px solid var(--line);padding:20px 12px 24px;background:rgba(16,11,25,.5)}
+  aside h3{font-size:11px;text-transform:uppercase;color:var(--dim);letter-spacing:1.4px;margin:0 0 10px;padding:0 10px;display:flex;align-items:center;gap:7px;font-weight:700}
+  aside h3 svg.lucide{width:14px;height:14px}
+  .genre-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:9px;cursor:pointer;font-size:14px;color:var(--muted);transition:background .12s,color .12s;position:relative}
+  .genre-item:hover{background:var(--surface2);color:#fff}
+  .genre-item.active{background:linear-gradient(90deg,rgba(168,85,247,.25),rgba(168,85,247,.06));color:#fff;font-weight:600}
+  .genre-item.active::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:3px;background:var(--grad)}
+  .genre-item .l{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .genre-item .r{display:flex;align-items:center}
+  .genre-item .count{font-size:11px;background:var(--surface2);border-radius:999px;padding:1px 8px;color:var(--muted);font-weight:500}
+  .genre-item.active .count{background:var(--accent);color:#fff}
+  .genre-item .x{display:none;margin-left:4px;color:#fda4af;padding:2px;border-radius:5px}
+  .genre-item .x:hover{background:rgba(244,63,94,.2)}
+  .genre-item .x svg.lucide{width:13px;height:13px}
+  .genre-item:hover .x{display:flex}
+  body:not(.role-admin) .admin-only, body:not(.role-admin) .genre-item .x{display:none!important}
+  body:not(.role-guest) .guest-only{display:none!important}
+  body.role-guest .auth-only{display:none!important}
+  .menu-list .nb{margin-left:auto;background:var(--accent2);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:0 7px;line-height:18px}
+  .menu-list .nb:empty{display:none}
+  .price{position:absolute;top:10px;right:10px;z-index:2;background:rgba(10,7,16,.78);border:1px solid var(--line2);color:#f0abfc;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;display:inline-flex;align-items:center;gap:4px}
+  .price svg.lucide{width:12px;height:12px}
+  .price.free{color:#86efac}
+  .auth-tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:4px;margin-bottom:18px}
+  .auth-tabs button{background:none;color:var(--muted);padding:8px;border-radius:7px;font-weight:600}
+  .auth-tabs button.on{background:var(--surface3);color:#fff}
+  .gate-ok{color:#86efac;font-size:13px;margin-top:12px}
+  body:not(.role-user) .user-only{display:none!important}
+  .wallet{display:flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--line2);color:#fff;padding:8px 13px;border-radius:999px;font-weight:700;font-size:14px}
+  .wallet svg.lucide{color:#f0abfc;width:17px;height:17px}
+  .wallet:hover{border-color:var(--accent);background:var(--surface2)}
+  .sub-h{font-size:13px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:28px 0 12px;font-weight:700}
+  .bal-card{position:relative;overflow:hidden;border-radius:18px;padding:22px 24px;background:radial-gradient(120% 140% at 100% 0%,rgba(217,70,239,.35),transparent 55%),linear-gradient(135deg,#1f1630,#161022);border:1px solid var(--line2)}
+  .bal-card span{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px}
+  .bal-card b{display:block;font-size:clamp(28px,5vw,40px);font-weight:800;margin-top:4px;background:linear-gradient(90deg,#fff,#f0abfc);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .bal-card small{display:block;color:#fda4af;margin-top:6px;font-size:13px}
+  .pend-banner{display:flex;align-items:center;gap:12px;margin-top:14px;padding:13px 16px;border-radius:12px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35);color:#fde68a;text-decoration:none}
+  .pend-banner div{flex:1}.pend-banner small{display:block;color:var(--muted);font-size:12px}
+  .pend-banner:hover{background:rgba(250,204,21,.13)}
+  .amounts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+  .amt-card{position:relative;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:20px 8px 16px;text-align:center;color:var(--text);transition:all .15s}
+  .amt-card b{display:block;font-size:26px;font-weight:800;color:#fff}
+  .amt-card small{color:var(--muted);font-size:12px}
+  .amt-card:hover{border-color:var(--line2);transform:translateY(-2px)}
+  .amt-card.on{border-color:var(--accent);background:linear-gradient(180deg,rgba(168,85,247,.22),rgba(168,85,247,.06));box-shadow:0 10px 30px -12px rgba(168,85,247,.8)}
+  .amt-card.on b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .amt-card .hot{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:var(--grad);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .topup-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px;padding:14px 16px;border-radius:14px;background:var(--bg2);border:1px solid var(--line)}
+  .topup-foot b{color:#fff;font-size:18px}
+  .wallet-layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start}
+  .wallet-side{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:4px 18px 18px;position:sticky;top:calc(var(--hdr,64px) + 16px)}
+  .wallet-side .sub-h{margin-top:18px}
+  .wallet-side .hrow{background:var(--surface)}
+  .how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+  .how div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .how i,.how svg.lucide{color:#f0abfc}
+  .how b{display:block;color:#fff;font-size:14px;margin:8px 0 3px}
+  .how small{color:var(--muted);font-size:12px;line-height:1.5}
+  .pay-page{grid-template-columns:340px minmax(0,1fr)!important}
+  @media (max-width:1100px){.wallet-layout{grid-template-columns:1fr}.wallet-side{position:static}}
+  .hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border:1px solid var(--line);border-radius:11px;margin-bottom:7px;background:var(--surface);text-decoration:none;color:var(--text)}
+  .hrow:hover{border-color:var(--line2)}
+  .hrow b{color:#fff;font-size:14px}.hrow small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .st{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .st.pend{background:rgba(250,204,21,.12);color:#fde68a}.st.ok{background:rgba(34,197,94,.13);color:#86efac}.st.no{background:rgba(244,63,94,.13);color:#fda4af}
+  .neg{color:#fda4af;font-weight:700;font-size:14px;white-space:nowrap}
+  .pay-page{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;background:var(--bg2);border:1px solid var(--line2);border-radius:18px;padding:24px}
+  .pay-qr{text-align:center}
+  .qr{display:block;width:100%;aspect-ratio:1;background:#fff;border-radius:14px;padding:10px;object-fit:contain}
+  .qr-miss{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:2px dashed var(--line2);border-radius:14px;color:var(--muted);font-size:13px;padding:20px}
+  .qr-miss svg.lucide{width:40px;height:40px}
+  .pay-qr .amt{font-size:30px;font-weight:800;margin-top:12px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .pay-status{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;border-radius:12px;font-weight:700;margin-bottom:16px}
+  .pay-status small{flex-basis:100%;font-weight:400;font-size:12px;color:var(--muted)}
+  .pay-status.pend{background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.3);color:#fde68a}
+  .pay-status.ok{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.3);color:#86efac}
+  .pay-status.no{background:rgba(244,63,94,.08);border:1px solid rgba(244,63,94,.3);color:#fda4af}
+  .pay-status .dot{width:9px;height:9px;border-radius:50%;background:#facc15;animation:pulse 1.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(250,204,21,.6)}100%{box-shadow:0 0 0 10px rgba(250,204,21,0)}}
+  .pay-rows{display:grid;gap:4px}
+  .pay-row{display:flex;align-items:center;gap:10px;font-size:14px;padding:8px 0;border-bottom:1px dashed var(--line)}
+  .pay-row span{color:var(--muted);width:110px;flex-shrink:0}
+  .pay-row b{color:#fff;flex:1;min-width:0;word-break:break-all}
+  .pay-row b.code{font-family:Consolas,monospace;color:#f0abfc;font-size:15px}
+  .pay-row .cp{background:none;color:var(--muted);padding:5px;border-radius:6px;display:flex}
+  .pay-row .cp:hover{color:#fff;background:var(--surface3)}
+  .pay-row .cp svg.lucide{width:15px;height:15px}
+  .steps{margin:16px 0 0;padding-left:20px;color:var(--muted);font-size:13px;line-height:1.9}
+  .steps b{color:#fff}
+  .pay-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+  .buy-box{margin-top:14px;padding:14px 16px;border-radius:14px;background:rgba(10,7,16,.55);border:1px solid var(--line2);max-width:460px;animation:popin .16s ease-out}
+  .bb-rows div{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;color:var(--muted)}
+  .bb-rows b{color:#fff}
+  .bb-rows .tot{border-top:1px dashed var(--line2);margin-top:4px;padding-top:8px}
+  .bb-rows .tot b{color:#86efac}
+  .bb-warn{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--text)}
+  .bb-warn svg.lucide{color:#fda4af;flex-shrink:0;margin-top:2px}
+  .bb-warn b{color:#fff}
+  .bb-acts{display:flex;gap:8px;margin-top:12px}
+  .bb-err{color:#fda4af;font-size:13px;margin-top:8px}
+  .owned{display:inline-flex;align-items:center;gap:6px;color:#86efac;font-size:13px;font-weight:600}
+  .adm-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+  .adm-stats div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .adm-stats span{color:var(--muted);font-size:12px}
+  .adm-stats b{display:block;color:#fff;font-size:22px;font-weight:800;margin-top:2px}
+  .req-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+  .req-tabs .cnt{background:rgba(255,255,255,.18);border-radius:999px;padding:0 7px;font-size:11px;margin-left:2px}
+  .req{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--surface)}
+  .req .amt-badge{font-size:18px;font-weight:800;color:#f0abfc;min-width:110px}
+  .req .th{width:72px;aspect-ratio:16/9;border-radius:7px;background:var(--bg2) center/cover no-repeat;flex-shrink:0}
+  .req .t{flex:1;min-width:0}
+  .req .t b{display:block;color:#fff;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .req .t small{color:var(--muted);font-size:12px;display:block;word-break:break-all;margin-top:2px}
+  .req .t code{color:#e9d5ff;font-family:Consolas,monospace}
+  .req .a{display:flex;gap:6px;flex-shrink:0}
+  .btn.armed{background:#f59e0b!important;border-color:#f59e0b!important;color:#1a1206!important}
+  @media (max-width:760px){
+    .wallet{padding:7px 11px;font-size:13px}
+    .amounts{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .amt-card{padding:16px 6px 12px}.amt-card b{font-size:22px}
+    .topup-foot{position:sticky;bottom:0;z-index:5;flex-direction:column;align-items:stretch;text-align:center;background:rgba(16,11,25,.96);backdrop-filter:blur(10px);padding-bottom:max(14px,env(safe-area-inset-bottom))}
+    .how{grid-template-columns:1fr}
+    .wallet-side{padding:2px 14px 14px}
+    .pay-page{grid-template-columns:1fr!important}
+    .pay-page{grid-template-columns:1fr;padding:16px;gap:18px}
+    .pay-qr{max-width:280px;margin:0 auto;width:100%}
+    .pay-row span{width:96px}
+    .adm-stats{gap:8px}.adm-stats div{padding:10px 12px}.adm-stats b{font-size:17px}
+    .req{flex-wrap:wrap}.req .a{width:100%}.req .a .btn{flex:1;justify-content:center}
+  }
+  main{flex:1;min-width:0;padding:24px 28px 60px}
 
-  @media (max-width:860px){
-    header{flex-wrap:wrap}
-    .search-wrap{order:5;max-width:none;flex-basis:100%}
+  /* ---------- Section heading ---------- */
+  .sec-head{display:flex;align-items:center;gap:12px;margin:0 0 16px;flex-wrap:wrap}
+  .sec-title{margin:0;font-size:18px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#fff;display:flex;align-items:center;gap:12px}
+  .sec-title::before{content:"";width:4px;height:22px;border-radius:4px;background:var(--grad);box-shadow:0 0 12px rgba(168,85,247,.8)}
+  .sec-sub{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .q-chip{display:inline-flex;align-items:center;gap:4px;background:rgba(168,85,247,.15);color:#e9d5ff;padding:2px 4px 2px 10px;border-radius:999px;font-size:12px}
+  .q-chip button{background:none;padding:2px;display:flex;border-radius:50%}
+  .q-chip button:hover{background:rgba(255,255,255,.12)}
+  .q-chip svg.lucide{width:12px;height:12px}
+
+  /* ---------- Hero slider ---------- */
+  .hero{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:21/8;min-height:260px;margin-bottom:34px;background:var(--surface);box-shadow:0 30px 60px -30px rgba(124,58,237,.6);border:1px solid var(--line);touch-action:pan-y}
+  .slide{position:absolute;inset:0;opacity:0;transition:opacity .6s ease;pointer-events:none}
+  .slide.on{opacity:1;pointer-events:auto}
+  /* nền: chính ảnh đó làm mờ; ảnh nét hiện đúng tỉ lệ 16:9 ở bên phải, không bị phóng to */
+  .slide .bg{position:absolute;inset:-30px;background:center/cover no-repeat;filter:blur(28px) brightness(.45) saturate(1.2)}
+  .slide .art{position:absolute;top:0;right:0;bottom:0;aspect-ratio:16/9;max-width:78%;background:center/cover no-repeat;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 28%);mask-image:linear-gradient(90deg,transparent 0%,#000 28%)}
+  .slide::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,7,16,.9) 0%,rgba(10,7,16,.55) 32%,rgba(10,7,16,0) 55%),linear-gradient(0deg,rgba(10,7,16,.8),transparent 40%)}
+  .slide .cap{position:absolute;left:40px;bottom:40px;right:40%;z-index:2}
+  .slide .kick{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#e9d5ff;background:rgba(168,85,247,.25);border:1px solid rgba(168,85,247,.5);padding:4px 10px;border-radius:999px;margin-bottom:12px}
+  .slide .kick svg.lucide{width:12px;height:12px}
+  .slide h2{margin:0 0 12px;font-size:clamp(22px,3.2vw,40px);line-height:1.15;font-weight:800;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.6);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .slide .tags{margin-bottom:18px}
+  .slide .acts{display:flex;gap:10px;flex-wrap:wrap}
+  .hero .arr{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:42px;height:42px;border-radius:50%;background:rgba(10,7,16,.55);border:1px solid var(--line2);display:grid;place-items:center;backdrop-filter:blur(6px);opacity:0;transition:opacity .2s,background .15s}
+  .hero:hover .arr{opacity:1}
+  .hero .arr:hover{background:var(--accent)}
+  .hero .arr.prev{left:14px}.hero .arr.next{right:14px}
+  .hero .dots{position:absolute;right:28px;bottom:24px;z-index:3;display:flex;gap:6px}
+  .hero .dot{width:8px;height:8px;border-radius:999px;background:rgba(255,255,255,.3);transition:width .3s,background .3s;padding:0}
+  .hero .dot.on{width:26px;background:var(--grad)}
+
+  /* ---------- Cards ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:22px 18px}
+  .card{cursor:pointer;border-radius:var(--r);transition:transform .2s;min-width:0}
+  .card:hover{transform:translateY(-4px)}
+  .card .cover{position:relative;aspect-ratio:16/10;border-radius:var(--r);background:var(--surface) center/cover no-repeat;display:grid;place-items:center;color:var(--dim);overflow:hidden;border:1px solid var(--line);transition:box-shadow .2s,border-color .2s}
+  .card:hover .cover{box-shadow:var(--glow);border-color:transparent}
+  .card .cover::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,7,16,.8) 0%,transparent 45%)}
+  .card .cover > svg.lucide{width:38px;height:38px;stroke-width:1.4}
+  .badge-new{position:absolute;top:10px;left:10px;z-index:2;background:var(--grad);color:#fff;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;letter-spacing:.5px;box-shadow:0 4px 12px rgba(168,85,247,.6)}
+  .card .meta{position:absolute;left:10px;right:10px;bottom:9px;z-index:2;display:flex;justify-content:space-between;font-size:11px;color:#ddd6fe}
+  .card .meta span{display:flex;align-items:center;gap:4px;background:rgba(10,7,16,.6);padding:3px 8px;border-radius:999px;backdrop-filter:blur(4px)}
+  .card .meta svg.lucide{width:12px;height:12px}
+  .card .tags{margin-top:11px}
+  .card .name{margin-top:7px;color:#fff;font-weight:700;font-size:15px;line-height:1.35;text-transform:uppercase;letter-spacing:.2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color .15s}
+  .card:hover .name{color:#e9d5ff}
+  .tags{display:flex;flex-wrap:wrap;gap:5px}
+  .tag{background:var(--surface2);color:#cbbff0;font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+  .tag.hot{background:rgba(168,85,247,.18);border-color:rgba(168,85,247,.4);color:#e9d5ff}
+  .empty{text-align:center;padding:80px 20px;color:var(--muted);grid-column:1/-1}
+  .empty svg.lucide{width:48px;height:48px;stroke-width:1.3;margin-bottom:12px;color:var(--accent)}
+  .empty b{display:block;font-size:19px;color:#fff;margin-bottom:6px}
+
+  /* ---------- Detail page ---------- */
+  .crumbs{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:18px;flex-wrap:wrap}
+  .crumbs button{background:none;padding:0;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .crumbs button:hover{color:#fff}
+  .crumbs svg.lucide{width:14px;height:14px}
+  .crumbs .cur{color:#fff;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:50vw}
+  .d-top{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);padding:28px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:30px;background:var(--surface)}
+  .d-top .blur{position:absolute;inset:-40px;background:center/cover no-repeat;filter:blur(40px) saturate(1.3);opacity:.35}
+  .d-top::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(16,11,25,.6),rgba(16,11,25,.92))}
+  .d-top > *{position:relative;z-index:1}
+  .d-cover{aspect-ratio:16/10;border-radius:var(--r);background:var(--bg2) center/cover no-repeat;box-shadow:0 20px 40px -12px rgba(0,0,0,.8),0 0 0 1px var(--line2);display:grid;place-items:center;color:var(--dim)}
+  .d-cover svg.lucide{width:48px;height:48px;stroke-width:1.3}
+  .d-info h1{margin:0 0 10px;font-size:clamp(22px,2.6vw,34px);line-height:1.2;font-weight:800;color:#fff}
+  .d-info .tags{margin-bottom:16px}
+  .d-desc-short{color:#cfc6e6;font-size:14px;line-height:1.65;margin:0 0 18px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;margin:0 0 22px;padding:0;list-style:none;font-size:13px}
+  .facts li{display:flex;align-items:center;gap:8px;color:var(--muted);white-space:nowrap}
+  .facts li svg.lucide{width:14px;height:14px;color:var(--accent)}
+  .facts li b{color:#fff;font-weight:600;margin-left:auto;text-align:right}
+  .d-acts{display:flex;gap:10px;flex-wrap:wrap}
+  .d-body{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;margin-top:34px}
+  .d-sec{margin-bottom:34px}
+  .d-sec .sec-head{margin-bottom:14px}
+  .d-sec .sec-title{font-size:16px}
+  .prose{color:#d6cdee;font-size:15px;line-height:1.75;white-space:pre-wrap;word-wrap:break-word}
+  .prose.muted{color:var(--dim);font-style:italic}
+  .viewer{background:#000;aspect-ratio:16/9;max-width:640px;border-radius:var(--r);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;border:1px solid var(--line);touch-action:pan-y}
+  .viewer img{width:100%;height:100%;object-fit:contain}
+  .viewer .noimg{color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:8px}
+  .viewer .noimg svg.lucide{width:40px;height:40px;stroke-width:1.4}
+  .viewer .play{position:absolute;inset:0;display:grid;place-items:center;text-decoration:none}
+  .viewer .play span{background:rgba(10,7,16,.6);border:2px solid #fff;border-radius:50%;width:78px;height:78px;display:grid;place-items:center;color:#fff;transition:background .15s,transform .15s}
+  .viewer .play span svg.lucide{width:32px;height:32px;fill:#fff;margin-left:4px}
+  .viewer .play:hover span{background:var(--accent);transform:scale(1.06)}
+  .viewer .nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;background:rgba(10,7,16,.6);border:1px solid var(--line2);display:grid;place-items:center}
+  .viewer .nav:hover{background:var(--accent)}
+  .viewer .prev{left:12px}.viewer .next{right:12px}
+  .viewer .count{position:absolute;right:12px;top:12px;font-size:12px;background:rgba(10,7,16,.65);padding:3px 10px;border-radius:999px}
+  .thumbs{max-width:640px;display:flex;gap:8px;margin-top:10px;overflow-x:auto;padding-bottom:4px}
+  .thumb{width:120px;flex-shrink:0;aspect-ratio:16/9;background:#000 center/cover no-repeat;cursor:pointer;opacity:.5;border-radius:8px;border:2px solid transparent;display:grid;place-items:center;transition:opacity .15s,border-color .15s;padding:0}
+  .thumb svg.lucide{width:22px;height:22px;fill:#fff;color:#fff;filter:drop-shadow(0 0 4px #000)}
+  .thumb.active,.thumb:hover{opacity:1}
+  .thumb.active{border-color:var(--accent)}
+  .link-btn{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);padding:12px 14px;margin-bottom:8px;border-radius:10px;text-decoration:none;color:var(--text);font-size:14px;transition:border-color .15s,background .15s}
+  .link-btn:hover{border-color:var(--accent);background:var(--surface2);color:#fff}
+  .link-btn .ic{width:32px;height:32px;border-radius:9px;background:rgba(168,85,247,.14);color:var(--accent);display:grid;place-items:center;flex-shrink:0}
+  .link-btn .ic.yt{background:rgba(255,78,69,.14);color:#ff6b63}
+  .link-btn .t{min-width:0;flex:1}
+  .link-btn .t b{display:block;font-weight:600;color:#fff}
+  .link-btn .t small{display:block;color:var(--dim);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .link-btn .ext{color:var(--dim)}
+  .rel{display:flex;gap:12px;padding:8px;margin:0 -8px;border-radius:10px;cursor:pointer;transition:background .15s}
+  .rel:hover{background:var(--surface2)}
+  .rel .th{width:110px;flex-shrink:0;aspect-ratio:16/10;border-radius:8px;background:var(--surface) center/cover no-repeat;display:grid;place-items:center;color:var(--dim);border:1px solid var(--line)}
+  .rel .t{min-width:0}
+  .rel .t b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#fff;font-size:14px;line-height:1.35;margin-bottom:6px}
+  .rel .tags .tag{font-size:10px;padding:2px 7px}
+
+  /* ---------- Login / setup ---------- */
+  .gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .gate-box{background:rgba(22,16,34,.85);backdrop-filter:blur(14px);border:1px solid var(--line2);box-shadow:0 30px 80px -20px rgba(124,58,237,.5);border-radius:20px;padding:34px 30px;width:100%;max-width:390px}
+  .gate-box .logo{font-size:22px;margin-bottom:8px;cursor:default}
+  .gate-box p{color:var(--muted);font-size:14px;margin:0 0 22px;line-height:1.55}
+  .gate-box .inp{position:relative;margin-bottom:12px}
+  .gate-box .inp svg.lucide{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted)}
+  .gate-box .inp input{padding-left:40px;padding-top:12px;padding-bottom:12px}
+  .gate-box .btn{width:100%;padding:12px;margin-top:4px}
+  .gate-err{color:#fda4af;font-size:13px;min-height:18px;margin-top:12px}
+  .gate-box code{background:var(--bg2);padding:1px 6px;border-radius:5px;color:#e9d5ff}
+
+  /* ---------- Modal (form) ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(5,3,10,.75);backdrop-filter:blur(6px);display:none;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:40px 12px}
+  .overlay.open{display:flex;animation:fade .15s ease-out}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .modal{background:var(--bg2);border:1px solid var(--line2);border-radius:18px;width:100%;max-width:740px;box-shadow:0 30px 80px -20px rgba(0,0,0,.9);position:relative;animation:popin .18s ease-out}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line)}
+  .modal-head h2{margin:0;color:#fff;font-size:19px;font-weight:700;display:flex;align-items:center;gap:10px}
+  .modal-head h2::before{content:"";width:4px;height:20px;border-radius:4px;background:var(--grad)}
+  .close{background:none;color:var(--muted);padding:6px;display:flex;border-radius:8px}
+  .close svg.lucide{width:20px;height:20px}
+  .close:hover{color:#fff;background:var(--surface2)}
+  .modal-body{padding:22px}
+  .field{margin-bottom:20px}
+  .field label.lb{display:block;font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:1px;margin-bottom:8px;font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{background:var(--surface);color:var(--muted);padding:6px 12px;border-radius:999px;font-size:13px;user-select:none;cursor:pointer;border:1px solid var(--line);display:inline-flex;align-items:center;gap:5px;transition:all .12s}
+  .chip:hover{border-color:var(--line2);color:#fff}
+  .chip svg.lucide{width:13px;height:13px}
+  .chip.on{background:rgba(168,85,247,.2);border-color:var(--accent);color:#fff;font-weight:600}
+  .chip-add{display:flex;gap:8px;margin-top:10px}
+  .chip-add input{max-width:260px}
+  .drop{border:2px dashed var(--line2);border-radius:var(--r);padding:22px;text-align:center;color:var(--muted);cursor:pointer;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:8px;transition:all .15s;background:var(--surface)}
+  .drop svg.lucide{width:28px;height:28px;stroke-width:1.5;color:var(--accent)}
+  .drop.over,.drop:hover{border-color:var(--accent);color:#fff;background:rgba(168,85,247,.08)}
+  .img-list{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+  .img-item{position:relative;aspect-ratio:16/10;background:#000 center/cover no-repeat;border-radius:8px;border:2px solid transparent;cursor:pointer}
+  .img-item.cover-sel{border-color:var(--accent);box-shadow:0 0 12px rgba(168,85,247,.5)}
+  .img-item .rm{position:absolute;top:4px;right:4px;background:rgba(10,7,16,.8);width:24px;height:24px;border-radius:50%;padding:0;display:grid;place-items:center}
+  .img-item .rm svg.lucide{width:13px;height:13px}
+  .img-item .rm:hover{background:var(--danger)}
+  .img-item .mk{position:absolute;bottom:4px;left:4px;background:rgba(10,7,16,.8);font-size:10px;padding:2px 7px;border-radius:999px;display:flex;align-items:center;gap:3px}
+  .img-item .mk svg.lucide{width:10px;height:10px}
+  .img-item .mk.is{background:var(--grad)}
+  .link-row{display:grid;grid-template-columns:170px 1fr 40px;gap:8px;margin-bottom:8px}
+  .dl-row{display:grid;grid-template-columns:1fr 160px;gap:8px}
+  .price-in{position:relative}
+  .price-in input{padding-right:28px;-moz-appearance:textfield}
+  .price-in input::-webkit-outer-spin-button,.price-in input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .price-in span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+  @media (max-width:520px){.dl-row{grid-template-columns:1fr}}
+  .link-row button{background:rgba(244,63,94,.1);border:1px solid rgba(244,63,94,.3);color:#fda4af;border-radius:var(--r-sm);display:grid;place-items:center}
+  .link-row button:hover{background:var(--danger);color:#fff}
+  .hint{font-size:12px;color:var(--dim);margin-top:6px}
+  .form-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 22px;border-top:1px solid var(--line)}
+  .edit-page{background:var(--bg2);border:1px solid var(--line2);border-radius:18px;box-shadow:0 20px 60px -30px rgba(124,58,237,.5)}
+  .edit-body{padding:24px 24px 6px}
+  .edit-page .form-foot{position:sticky;bottom:0;z-index:5;background:rgba(16,11,25,.94);backdrop-filter:blur(10px);border-radius:0 0 18px 18px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,10px);background:var(--surface2);border:1px solid var(--line2);color:#fff;padding:11px 20px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.6);z-index:100;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;font-size:14px;max-width:calc(100vw - 32px)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- Tablet ---------- */
+  @media (max-width:1100px){
+    .d-body{grid-template-columns:1fr}
+    .d-top{grid-template-columns:minmax(0,340px) minmax(0,1fr)}
+    .facts{grid-template-columns:1fr;gap:7px}
+  }
+  /* ---------- Mobile ---------- */
+  @media (max-width:760px){
+    header{flex-wrap:wrap;padding:10px 14px;gap:10px;padding-top:max(10px,env(safe-area-inset-top))}
+    .logo{font-size:17px}.logo .mark{width:30px;height:30px}
+    .search-wrap{order:5;max-width:none;flex-basis:100%;margin:0}
     .search-wrap .kbd{display:none}
+    #btnAdd span{display:none}
+    #btnAdd{padding:9px}
     .layout{flex-direction:column;align-items:stretch}
-    aside{width:auto;position:static;height:auto;border-right:0;border-bottom:1px solid #000;padding:12px}
-    #genreList{display:flex;gap:6px;overflow-x:auto}
-    .genre-item{flex-shrink:0;background:var(--panel)}
+    aside{width:auto;position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 0;background:transparent}
+    aside h3{display:none}
+    #genreList{display:flex;gap:7px;overflow-x:auto;padding:0 14px;scrollbar-width:none}
+    #genreList::-webkit-scrollbar{display:none}
+    .genre-item{flex-shrink:0;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+    .genre-item.active{background:rgba(168,85,247,.22);border-color:var(--accent)}
+    .genre-item.active::before{display:none}
     .genre-item .x{display:none!important}
-    main{padding:16px}
-    .detail{grid-template-columns:1fr}
+    main{padding:16px 14px 50px}
+    .hero{aspect-ratio:4/3.4;min-height:0;border-radius:14px;margin-bottom:26px}
+    .slide .art{left:0;bottom:auto;width:100%;max-width:none;-webkit-mask-image:linear-gradient(0deg,transparent 0%,#000 35%);mask-image:linear-gradient(0deg,transparent 0%,#000 35%)}
+    .slide::after{background:linear-gradient(0deg,rgba(10,7,16,.97) 0%,rgba(10,7,16,.6) 45%,rgba(10,7,16,.05) 75%)}
+    .slide .cap{left:18px;right:18px;bottom:40px}
+    .slide .tags{margin-bottom:14px}
+    .slide .acts .btn-lg{padding:11px 18px;font-size:14px}
+    .hero .arr{display:none}
+    .hero .dots{left:0;right:0;justify-content:center;bottom:14px}
+    .sec-head{gap:10px}
+    .sec-title{font-size:16px}
+    .sec-head .dd{margin-left:auto}
+    .dd-btn{min-width:0}
+    .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+    .card .name{font-size:13px}
+    .card .tags .tag:nth-child(n+3){display:none}
+    .card .meta span.views{display:none}
+    .d-top{grid-template-columns:1fr;padding:14px;gap:18px;border-radius:14px}
+    .facts{grid-template-columns:1fr}
+    .d-acts .btn{flex:1}
+    .d-acts .btn-lg{flex-basis:100%}
+    .d-body{margin-top:26px;gap:10px}
+    .thumb{width:96px}
+    .edit-page{border-radius:14px}
+    .edit-body{padding:16px 14px 4px}
+    .edit-page .form-foot{border-radius:0 0 14px 14px;padding-left:14px;padding-right:14px}
+    .overlay{padding:0}
+    .modal{border-radius:0;min-height:100%;max-width:none;border:0}
+    .modal-head{position:sticky;top:0;background:var(--bg2);z-index:2}
+    .form-foot{position:sticky;bottom:0;background:var(--bg2);padding-bottom:max(16px,env(safe-area-inset-bottom))}
+    .form-foot .btn{flex:1}
     .img-list{grid-template-columns:repeat(3,1fr)}
-    .link-row{grid-template-columns:1fr 1fr 36px}
+    .link-row{grid-template-columns:1fr 40px;grid-template-areas:"l b" "u b"}
+    .link-row .lk-label{grid-area:l}.link-row .lk-url{grid-area:u}.link-row button{grid-area:b}
+    .chip-add input{max-width:none}
   }
 </style>
 </head>
@@ -242,7 +491,7 @@
 <!-- Chưa cấu hình -->
 <div class="gate" id="setupGate" hidden>
   <div class="gate-box">
-    <h1><i data-lucide="gamepad-2"></i>KHO <span>GAME</span></h1>
+    <div class="logo"><span class="mark"><i data-lucide="gamepad-2"></i></span>KHO <b>GAME</b></div>
     <p>Chưa kết nối Supabase.<br>Mở file <code>config.js</code> và điền <code>url</code> + <code>anonKey</code> của project Supabase, rồi tải lại trang.<br><br>Xem hướng dẫn trong <code>HUONG-DAN.md</code>.</p>
   </div>
 </div>
@@ -250,105 +499,120 @@
 <!-- Đăng nhập -->
 <div class="gate" id="loginGate" hidden>
   <form class="gate-box" id="loginForm" method="post" action="#">
-    <h1><i data-lucide="gamepad-2"></i>KHO <span>GAME</span></h1>
-    <p>Đăng nhập để vào kho game của bạn.</p>
+    <div class="logo"><span class="mark"><i data-lucide="gamepad-2"></i></span>KHO <b>GAME</b></div>
+    <div class="auth-tabs"><button type="button" data-auth="login" class="on">Đăng nhập</button><button type="button" data-auth="register">Đăng ký</button></div>
     <div class="inp"><i data-lucide="mail"></i><input type="email" id="lEmail" name="email" placeholder="Email" autocomplete="email" required></div>
-    <div class="inp"><i data-lucide="lock"></i><input type="password" id="lPass" name="password" placeholder="Mật khẩu" autocomplete="current-password" required></div>
-    <button class="btn btn-primary" id="lBtn"><i data-lucide="log-in"></i>Đăng nhập</button>
+    <div class="inp"><i data-lucide="lock"></i><input type="password" id="lPass" name="password" placeholder="Mật khẩu" autocomplete="current-password" minlength="6" required></div>
+    <div class="inp" id="lPass2Row" hidden><i data-lucide="lock-keyhole"></i><input type="password" id="lPass2" placeholder="Nhập lại mật khẩu" autocomplete="new-password" minlength="6"></div>
+    <button class="btn btn-primary" id="lBtn"><i data-lucide="log-in"></i><span>Đăng nhập</span></button>
     <div class="gate-err" id="lErr"></div>
+    <div class="gate-ok" id="lOk" hidden></div>
+    <button type="button" class="gate-back" id="lBack"><i data-lucide="arrow-left"></i>Quay lại kho game</button>
   </form>
 </div>
 
 <div id="app" hidden>
 <header>
-  <h1><i data-lucide="gamepad-2"></i>KHO <span>GAME</span></h1>
+  <button class="logo" id="goHome" title="Trang chủ"><span class="mark"><i data-lucide="gamepad-2"></i></span>KHO <b>GAME</b></button>
   <div class="search-wrap" id="searchWrap">
     <i data-lucide="search"></i>
-    <input id="search" placeholder="Tìm game hoặc thể loại..." autocomplete="off" spellcheck="false">
+    <input id="search" type="search" placeholder="Tìm game hoặc thể loại..." autocomplete="off" spellcheck="false" enterkeyhint="search">
     <span class="kbd" id="searchKbd">Ctrl K</span>
     <button class="clear" id="searchClear" hidden title="Xoá"><i data-lucide="x"></i></button>
-    <div class="suggest" id="suggest"></div>
+    <div class="suggest pop" id="suggest"></div>
   </div>
-  <div class="dd" id="sortDD"></div>
   <div class="spacer"></div>
-  <button class="btn btn-primary" id="btnAdd"><i data-lucide="plus"></i>Thêm game</button>
+  <button class="wallet user-only" id="walletChip" title="Ví · Nạp tiền"><i data-lucide="wallet"></i><span id="balance">0đ</span></button>
+  <button class="btn btn-primary admin-only" id="btnAdd" title="Thêm game"><i data-lucide="plus"></i><span>Thêm game</span></button>
   <div class="menu" id="menu">
     <button class="btn icon" id="btnMenu" title="Thêm"><i data-lucide="ellipsis"></i></button>
-    <div class="menu-list">
-      <div class="who"><i data-lucide="circle-user"></i><span id="who"></span></div>
+    <div class="menu-list pop">
+      <div class="who auth-only"><i data-lucide="circle-user"></i><span id="who"></span></div>
       <button id="btnReload"><i data-lucide="refresh-cw"></i>Tải lại dữ liệu</button>
-      <button id="btnExport"><i data-lucide="file-down"></i>Xuất dữ liệu (JSON)</button>
-      <button id="btnImport"><i data-lucide="file-up"></i>Nhập từ file sao lưu</button>
-      <button id="btnLogout" class="danger"><i data-lucide="log-out"></i>Đăng xuất</button>
+      <button id="btnTopups" class="admin-only"><i data-lucide="badge-dollar-sign"></i>Duyệt nạp tiền<span class="nb" id="reqCount"></span></button>
+      <button id="btnWallet" class="user-only"><i data-lucide="wallet"></i>Ví & nạp tiền</button>
+      <button id="btnExport" class="admin-only"><i data-lucide="file-down"></i>Xuất dữ liệu (JSON)</button>
+      <button id="btnImport" class="admin-only"><i data-lucide="file-up"></i>Nhập từ file sao lưu</button>
+      <button id="btnLogin" class="guest-only"><i data-lucide="log-in"></i>Đăng nhập / Đăng ký</button>
+      <button id="btnLogout" class="danger auth-only"><i data-lucide="log-out"></i>Đăng xuất</button>
     </div>
   </div>
   <input type="file" id="importFile" accept=".json" hidden>
 </header>
 
 <div class="layout">
-  <aside>
+  <aside id="aside">
     <h3><i data-lucide="tags"></i>Thể loại</h3>
     <div id="genreList"></div>
   </aside>
   <main>
-    <div class="result-info" id="resultInfo"></div>
-    <div class="grid" id="grid"></div>
-  </main>
-</div>
-</div>
-
-<!-- Detail -->
-<div class="overlay" id="detailOv">
-  <div class="modal">
-    <div class="modal-head"><h2 id="dName"></h2><button class="close" data-close><i data-lucide="x"></i></button></div>
-    <div class="modal-body" id="dBody"></div>
-  </div>
-</div>
-
-<!-- Edit -->
-<div class="overlay" id="editOv">
-  <div class="modal small">
-    <div class="modal-head"><h2 id="eTitle">Thêm game</h2><button class="close" data-close><i data-lucide="x"></i></button></div>
-    <div class="modal-body">
-      <div class="field">
-        <label class="lb">Tên game *</label>
-        <input id="fName" placeholder="VD: Hollow Knight">
+    <!-- Trang chủ -->
+    <section id="homeView">
+      <div class="hero" id="hero" hidden></div>
+      <div class="sec-head">
+        <h2 class="sec-title" id="listTitle">Game mới thêm</h2>
+        <div class="sec-sub" id="resultInfo"></div>
+        <div class="spacer"></div>
+        <div class="dd" id="sortDD"></div>
       </div>
-      <div class="field">
-        <label class="lb">Thể loại</label>
-        <div class="chips" id="fGenres"></div>
-        <div class="chip-add">
-          <input id="fNewGenre" placeholder="Thêm thể loại mới...">
-          <button class="btn" id="fAddGenre" type="button"><i data-lucide="plus"></i>Thêm</button>
+      <div class="grid" id="grid"></div>
+    </section>
+    <!-- Trang chi tiết -->
+    <section id="detailView" hidden></section>
+    <!-- Trang nạp tiền / thanh toán / duyệt -->
+    <section id="pageView" hidden></section>
+    <!-- Trang thêm / sửa game -->
+    <section id="editView" hidden>
+      <nav class="crumbs" id="eCrumbs"></nav>
+      <div class="sec-head"><h2 class="sec-title" id="eTitle">Thêm game</h2></div>
+      <div class="edit-page">
+        <div class="edit-body">
+          <div class="field">
+            <label class="lb">Tên game *</label>
+            <input id="fName" placeholder="VD: Hollow Knight">
+          </div>
+          <div class="field">
+            <label class="lb">Thể loại</label>
+            <div class="chips" id="fGenres"></div>
+            <div class="chip-add">
+              <input id="fNewGenre" placeholder="Thêm thể loại mới...">
+              <button class="btn" id="fAddGenre" type="button"><i data-lucide="plus"></i>Thêm</button>
+            </div>
+          </div>
+          <div class="field">
+            <label class="lb">Mô tả</label>
+            <textarea id="fDesc" rows="5" placeholder="Giới thiệu, cốt truyện, ghi chú cấu hình, cách cài..."></textarea>
+          </div>
+          <div class="field">
+            <label class="lb">Ảnh / GIF (tối đa 5, mỗi ảnh ≤ 20MB)</label>
+            <div class="drop" id="drop"><i data-lucide="image-plus"></i>Bấm để chọn, kéo thả, hoặc Ctrl+V để dán ảnh</div>
+            <input type="file" id="fFiles" accept="image/*" multiple hidden>
+            <div class="img-list" id="fImgs"></div>
+            <div class="hint">Bấm vào ảnh để chọn làm ảnh bìa.</div>
+          </div>
+          <div class="field">
+            <label class="lb">Link Download · Giá</label>
+            <div class="dl-row">
+              <input id="fDownload" placeholder="https://www.mediafire.com/..." inputmode="url">
+              <div class="price-in"><input id="fPrice" type="number" min="0" step="1000" placeholder="Miễn phí" inputmode="numeric" title="Giá mở khoá link (VNĐ). Để trống = miễn phí"><span>đ</span></div>
+            </div>
+            <div class="hint">Để trống giá = <b>miễn phí</b>, ai cũng tải được. Có giá thì link bị khoá, chỉ bạn và người đã được duyệt mở khoá mới thấy.</div>
+          </div>
+          <div class="field">
+            <label class="lb">Link mở rộng (YouTube, trang chủ, hướng dẫn, link tải phụ...)</label>
+            <div id="fLinks"></div>
+            <button class="btn" id="fAddLink" type="button"><i data-lucide="plus"></i>Thêm link</button>
+            <div class="hint">Link YouTube sẽ tự hiện thành video trong phần hình ảnh của game.</div>
+          </div>
+    </div>
+        <div class="form-foot">
+          <button class="btn" id="fCancel" type="button">Huỷ</button>
+          <button class="btn btn-primary" id="fSave"><i data-lucide="save"></i><span>Lưu game</span></button>
         </div>
       </div>
-      <div class="field">
-        <label class="lb">Mô tả</label>
-        <textarea id="fDesc" rows="4" placeholder="Giới thiệu ngắn, ghi chú cấu hình, cách cài..."></textarea>
-      </div>
-      <div class="field">
-        <label class="lb">Ảnh / GIF (tối đa 5, mỗi ảnh ≤ 20MB)</label>
-        <div class="drop" id="drop"><i data-lucide="image-plus"></i>Bấm để chọn, kéo thả, hoặc Ctrl+V để dán ảnh</div>
-        <input type="file" id="fFiles" accept="image/*" multiple hidden>
-        <div class="img-list" id="fImgs"></div>
-        <div class="hint">Bấm vào ảnh để chọn làm ảnh bìa.</div>
-      </div>
-      <div class="field">
-        <label class="lb">Link Download</label>
-        <input id="fDownload" placeholder="https://www.mediafire.com/...">
-      </div>
-      <div class="field">
-        <label class="lb">Link mở rộng (YouTube, trang chủ, hướng dẫn, link tải phụ...)</label>
-        <div id="fLinks"></div>
-        <button class="btn" id="fAddLink" type="button"><i data-lucide="plus"></i>Thêm link</button>
-        <div class="hint">Link YouTube sẽ tự hiện thành video trong phần ảnh của game.</div>
-      </div>
-    </div>
-    <div class="form-foot">
-      <button class="btn" data-close>Huỷ</button>
-      <button class="btn btn-primary" id="fSave"><i data-lucide="save"></i><span>Lưu game</span></button>
-    </div>
-  </div>
+    </section>
+  </main>
+</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -358,8 +622,9 @@
 const CFG = window.KHO_CONFIG || {};
 const BUCKET = 'game-images';
 const DEFAULT_GENRES = ['Hành động','Phiêu lưu','Nhập vai (RPG)','Chiến thuật','Mô phỏng','Bắn súng','Kinh dị','Sinh tồn','Thế giới mở','Giải đố','Đua xe','Thể thao','Đối kháng','Indie'];
-const MAX_IMG = 5, MAX_SIZE = 20 * 1024 * 1024;
+const MAX_IMG = 5, MAX_SIZE = 20 * 1024 * 1024, NEW_DAYS = 7;
 let sb = null, user = null;
+let downloads = new Map(); // game_id → url (chỉ những link được phép xem)
 let games = [], genres = [], filterGenre = null; // genres: [{id,name,position}]
 
 const $ = s => document.querySelector(s);
@@ -370,7 +635,12 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const safeUrl = u => { u = (u || '').trim(); if (!u) return ''; if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u; return /^(https?|magnet|ftp):/i.test(u) ? u : ''; };
 const genreNames = () => genres.map(g => g.name);
 const imgUrl = path => sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+const coverOf = g => g.images[0] ? imgUrl(g.images[0]) : '';
+const bgStyle = url => url ? `style="background-image:url('${esc(url)}')"` : '';
 const ck = ({ data, error }) => { if (error) throw error; return data; };
+const fmtDate = s => new Date(s).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const isNew = g => Date.now() - new Date(g.created_at).getTime() < NEW_DAYS * 864e5;
+const tagsHtml = (list, max = 99) => list.slice(0, max).map(x => `<span class="tag">${esc(x)}</span>`).join('') + (list.length > max ? `<span class="tag">+${list.length - max}</span>` : '');
 
 /* Bỏ dấu tiếng Việt, giữ nguyên số ký tự để tô sáng đúng vị trí */
 const fold = s => [...String(s)].map(c => c.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/, 'd').toLowerCase().charAt(0) || c).join('');
@@ -399,11 +669,20 @@ function linkIcon(url) {
   if (/wiki/.test(url)) return ['book-open', ''];
   return ['link', ''];
 }
+function onSwipe(el, fn) {
+  let x0 = null, y0 = null;
+  el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  el.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) fn(dx < 0 ? 1 : -1);
+  });
+}
 
 /* ---------- Custom dropdown ---------- */
 function makeDropdown(root, options, value, onChange) {
   let cur = value, hl = -1;
-  root.innerHTML = `<button class="dd-btn" type="button"></button><div class="dd-menu" role="listbox"></div>`;
+  root.innerHTML = `<button class="dd-btn" type="button"></button><div class="dd-menu pop" role="listbox"></div>`;
   const btn = root.querySelector('.dd-btn'), menu = root.querySelector('.dd-menu');
   const draw = () => {
     const o = options.find(x => x.value === cur);
@@ -437,12 +716,16 @@ const sortDD = makeDropdown($('#sortDD'), [
 
 /* ---------- Data ---------- */
 async function loadAll() {
-  const [g, gn] = await Promise.all([
+  const [g, gn, dl] = await Promise.all([
     sb.from('games').select('*').order('created_at', { ascending: false }),
     sb.from('genres').select('id,name,position').order('position').order('name'),
+    sb.from('game_downloads').select('game_id,url'),
+    loadWallet(),
   ]);
   games = ck(g); genres = ck(gn);
-  if (!genres.length) {
+  if (dl.error) console.warn('Chưa chạy supabase-setup.sql mới?', dl.error);
+  downloads = new Map((dl.data || []).map(d => [d.game_id, d.url]));
+  if (!genres.length && role === 'admin') {
     genres = ck(await sb.from('genres').insert(DEFAULT_GENRES.map((name, position) => ({ name, position }))).select('id,name,position'));
     genres.sort((a, b) => a.position - b.position);
   }
@@ -462,38 +745,58 @@ async function uploadImage(gameId, blob) {
 }
 async function removeImages(paths) { if (paths.length) ck(await sb.storage.from(BUCKET).remove(paths)); }
 
-/* ---------- Render list ---------- */
-function render() {
+/* ---------- Router: #/ = trang chủ, #/game/<id> = chi tiết ---------- */
+let cameFromHome = false;
+function goHome() { if (cameFromHome) history.back(); else location.hash = '#/'; }
+function openDetail(id) { cameFromHome = !currentGameId(); location.hash = '#/game/' + id; }
+function currentGameId() { const m = location.hash.match(/^#\/game\/(.+)$/); return m ? decodeURIComponent(m[1]) : null; }
+function editRoute() {
+  if (location.hash === '#/new') return { id: null };
+  const m = location.hash.match(/^#\/edit\/(.+)$/); return m ? { id: decodeURIComponent(m[1]) } : null;
+}
+function route() {
+  const er = editRoute(), pr = pageRoute();
+  $('#editView').hidden = true; $('#pageView').hidden = true; stopPoll();
+  if (pr) {
+    const need = pr.page === 'admin' ? 'admin' : 'user';
+    if (role === 'guest') { openAuth('login', pr.page === 'admin' ? 'Đăng nhập tài khoản admin để duyệt.' : 'Đăng nhập để nạp tiền.'); return; }
+    if (role !== need) { location.replace('#/'); return; }
+    $('#homeView').hidden = true; $('#detailView').hidden = true; $('#pageView').hidden = false;
+    stopHero(); renderGenres();
+    if (pr.page === 'topup') renderTopup(pr.need); else if (pr.page === 'pay') renderPay(pr.id); else renderAdmin();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
+  if (er) {
+    if (role !== 'admin' || (er.id && !games.find(x => x.id === er.id))) { location.replace('#/'); return; }
+    $('#homeView').hidden = true; $('#detailView').hidden = true; $('#editView').hidden = false;
+    stopHero(); fillEdit(er.id); renderGenres();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
+  const id = currentGameId();
+  const g = id && games.find(x => x.id === id);
+  $('#homeView').hidden = !!g;
+  $('#detailView').hidden = !g;
+  if (id && !g && games.length) { location.replace('#/'); return; }
+  if (g) { stopHero(); renderDetail(g); }
+  else { render(); }
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+window.addEventListener('hashchange', () => { if (role) route(); });
+$('#goHome').onclick = () => { filterGenre = null; searchIn.value = ''; appliedQ = ''; syncSearchUI(); cameFromHome = false; if (location.hash.length > 2) location.hash = '#/'; else route(); };
+
+/* ---------- Sidebar ---------- */
+function renderGenres() {
   const counts = {};
   games.forEach(g => g.genres.forEach(x => counts[x] = (counts[x] || 0) + 1));
-  let html = `<div class="genre-item ${filterGenre === null ? 'active' : ''}" data-g=""><span style="display:flex;align-items:center;gap:7px">${ic('layout-grid')}Tất cả</span><span class="count">${games.length}</span></div>`;
+  const onDetail = $('#homeView').hidden;
+  let html = `<div class="genre-item ${filterGenre === null && !onDetail ? 'active' : ''}" data-g=""><span class="l">${ic('layout-grid')}Tất cả</span><span class="r"><span class="count">${games.length}</span></span></div>`;
   genres.forEach(({ name: gn }) => {
-    html += `<div class="genre-item ${filterGenre === gn ? 'active' : ''}" data-g="${esc(gn)}"><span>${esc(gn)}</span><span class="r"><span class="count">${counts[gn] || 0}</span><span class="x" data-delg="${esc(gn)}" title="Xoá thể loại">${ic('x')}</span></span></div>`;
+    html += `<div class="genre-item ${filterGenre === gn && !onDetail ? 'active' : ''}" data-g="${esc(gn)}"><span class="l">${esc(gn)}</span><span class="r"><span class="count">${counts[gn] || 0}</span><span class="x" data-delg="${esc(gn)}" title="Xoá thể loại">${ic('x')}</span></span></div>`;
   });
   $('#genreList').innerHTML = html;
-
-  const q = fold(appliedQ);
-  const list = games.filter(g => (!filterGenre || g.genres.includes(filterGenre)) && (!q || fold(g.name).includes(q)));
-  const s = sortDD.value;
-  list.sort((a, b) => s === 'new' ? b.created_at.localeCompare(a.created_at) : s === 'old' ? a.created_at.localeCompare(b.created_at)
-    : s === 'az' ? a.name.localeCompare(b.name, 'vi') : b.name.localeCompare(a.name, 'vi'));
-
-  $('#resultInfo').innerHTML = games.length ? `${list.length} game${filterGenre ? ' · ' + esc(filterGenre) : ''}${appliedQ
-    ? ` · kết quả cho <span class="q-chip">"${esc(appliedQ)}"<button id="qClear" title="Bỏ tìm kiếm">${ic('x')}</button></span>` : ''}` : '';
-  $('#qClear')?.addEventListener('click', () => { searchIn.value = ''; applySearch(''); });
-  const grid = $('#grid');
-  if (!games.length) grid.innerHTML = `<div class="empty" style="grid-column:1/-1">${ic('gamepad-2')}<b>Kho game đang trống</b>Bấm "Thêm game" để thêm game đầu tiên.</div>`;
-  else if (!list.length) grid.innerHTML = `<div class="empty" style="grid-column:1/-1">${ic('search-x')}<b>Không tìm thấy game nào</b></div>`;
-  else grid.innerHTML = list.map(g => `
-    <div class="card" data-id="${g.id}">
-      <div class="cover" style="${g.images[0] ? `background-image:url('${esc(imgUrl(g.images[0]))}')` : ''}">${g.images[0] ? '' : ic('gamepad-2')}</div>
-      <div class="info"><div class="name" title="${esc(g.name)}">${esc(g.name)}</div>
-        <div class="tags">${g.genres.slice(0, 3).map(x => `<span class="tag">${esc(x)}</span>`).join('')}${g.genres.length > 3 ? `<span class="tag">+${g.genres.length - 3}</span>` : ''}</div>
-      </div>
-    </div>`).join('');
-  icons();
 }
-
 $('#genreList').addEventListener('click', async e => {
   const del = e.target.closest('[data-delg]');
   if (del) {
@@ -509,14 +812,343 @@ $('#genreList').addEventListener('click', async e => {
       ck(await sb.from('genres').delete().eq('name', gn));
       genres = genres.filter(x => x.name !== gn);
       if (filterGenre === gn) filterGenre = null;
-      render();
+      route();
     } catch (err) { fail(err); }
     return;
   }
   const it = e.target.closest('.genre-item'); if (!it) return;
-  filterGenre = it.dataset.g || null; render();
+  filterGenre = it.dataset.g || null;
+  if (location.hash.length > 2) { cameFromHome = false; location.hash = '#/'; } else render();
 });
+
+/* ---------- Ví & mua game ---------- */
+const AMOUNTS = [20000, 50000, 100000, 200000, 500000];
+let wallet = { balance: 0, topups: [], purchases: [] };
+const fmtPrice = n => n > 0 ? n.toLocaleString('vi-VN') + 'đ' : 'Miễn phí';
+const fmtMoney = n => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
+const fmtTime = s => new Date(s).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+const owned = id => !!user && wallet.purchases.some(p => p.game_id === id && p.user_id === user.id);
+const pendingTopup = () => user && wallet.topups.find(t => t.status === 'pending' && t.user_id === user.id);
+function priceTag(g) {
+  if (owned(g.id)) return `<span class="price free">${ic('badge-check')}Đã mua</span>`;
+  return `<span class="price ${g.price > 0 ? '' : 'free'}">${g.price > 0 ? ic('lock') : ''}${fmtPrice(g.price)}</span>`;
+}
+async function loadWallet() {
+  if (!user) { wallet = { balance: 0, topups: [], purchases: [] }; syncWallet(); return; }
+  const [t, pu, b] = await Promise.all([
+    sb.from('topups').select('*').order('created_at', { ascending: false }),
+    sb.from('purchases').select('*').order('created_at', { ascending: false }),
+    role === 'admin' ? { data: 0 } : sb.rpc('my_balance'),
+  ]);
+  if (t.error || pu.error || b.error) console.warn('Ví:', t.error || pu.error || b.error);
+  wallet = { balance: Number(b.data) || 0, topups: t.data || [], purchases: pu.data || [] };
+  syncWallet();
+}
+function syncWallet() {
+  $('#balance').textContent = fmtMoney(wallet.balance);
+  const n = role === 'admin' ? wallet.topups.filter(t => t.status === 'pending').length : 0;
+  $('#reqCount').textContent = n || '';
+}
+async function reloadDownloads() {
+  const { data } = await sb.from('game_downloads').select('game_id,url');
+  downloads = new Map((data || []).map(d => [d.game_id, d.url]));
+}
+function dlButton(g, label = 'Download') {
+  const url = safeUrl(downloads.get(g.id));
+  if (url) return `<a class="btn btn-primary btn-lg" href="${esc(url)}" target="_blank" rel="noopener">${ic('download')}${label}</a>`;
+  if (!(g.price > 0) || owned(g.id)) return `<button class="btn btn-lg" disabled style="cursor:not-allowed">${ic('download')}Chưa có link</button>`;
+  return `<button class="btn btn-primary btn-lg" data-buy="${g.id}">${ic('shopping-cart')}Mua · ${fmtPrice(g.price)}</button>`;
+}
+// Nút cần bấm 2 lần (thay cho hộp thoại xác nhận)
+function armed(btn, label = 'Bấm lần nữa để xác nhận') {
+  if (btn.dataset.armed) return true;
+  const old = btn.innerHTML; btn.dataset.armed = 1; btn.classList.add('armed'); btn.textContent = label;
+  setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.classList.remove('armed'); btn.innerHTML = old; } }, 4000);
+  return false;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-buy]'); if (!b) return;
+  const g = games.find(x => x.id === b.dataset.buy); if (!g) return;
+  if (role === 'guest') { openAuth('login', 'Đăng nhập hoặc đăng ký để mua game.'); return; }
+  showBuyBox(g);
+});
+function showBuyBox(g) {
+  const box = $('#buyBox'); if (!box) return;
+  const bal = wallet.balance, after = bal - g.price;
+  box.innerHTML = after >= 0 ? `
+    <div class="bb-rows">
+      <div><span>Giá game</span><b>${fmtMoney(g.price)}</b></div>
+      <div><span>Số dư hiện tại</span><b>${fmtMoney(bal)}</b></div>
+      <div class="tot"><span>Còn lại sau khi mua</span><b>${fmtMoney(after)}</b></div>
+    </div>
+    <div class="bb-acts"><button class="btn btn-primary" id="bbOk">${ic('check')}Xác nhận mua</button><button class="btn" id="bbNo">Huỷ</button></div>
+    <div class="bb-err" id="bbErr"></div>` : `
+    <div class="bb-warn">${ic('wallet')}<div>Số dư của bạn là <b>${fmtMoney(bal)}</b>, còn thiếu <b>${fmtMoney(-after)}</b> để mua game này.</div></div>
+    <div class="bb-acts"><button class="btn btn-primary" id="bbTop">${ic('plus')}Nạp tiền</button><button class="btn" id="bbNo">Huỷ</button></div>`;
+  box.hidden = false; icons();
+  box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  $('#bbNo').onclick = () => { box.hidden = true; };
+  $('#bbTop')?.addEventListener('click', () => { sessionStorage.setItem('kg_return', g.id); location.hash = '#/topup?need=' + (-after); });
+  $('#bbOk')?.addEventListener('click', async e => {
+    const btn = e.currentTarget; btn.disabled = true; $('#bbErr').textContent = '';
+    try {
+      const { error } = await sb.rpc('buy_game', { gid: g.id });
+      if (error) throw error;
+      await Promise.all([loadWallet(), reloadDownloads()]);
+      sessionStorage.removeItem('kg_return');
+      toast('Mua thành công! Link tải đã mở', 3000); route();
+    } catch (err) { btn.disabled = false; $('#bbErr').textContent = err.message || String(err); }
+  });
+}
+
+/* ---------- Trang: nạp tiền / thanh toán / duyệt ---------- */
+let pollT = null, topAmt = null, admTab = 'pending', profiles = new Map();
+function stopPoll() { clearInterval(pollT); pollT = null; }
+function pageRoute() {
+  const h = location.hash; let m;
+  if ((m = h.match(/^#\/topup\/([0-9a-f-]{36})$/i))) return { page: 'pay', id: m[1] };
+  if (/^#\/topup(\?|$)/.test(h)) return { page: 'topup', need: +new URLSearchParams(h.split('?')[1] || '').get('need') || 0 };
+  if (h === '#/admin/topups') return { page: 'admin' };
+  return null;
+}
+const crumbs = (...parts) => `<nav class="crumbs"><button data-href="#/">${ic('arrow-left')}Kho game</button>${parts.map(([label, href]) =>
+  ic('chevron-right') + (href ? `<button data-href="${href}">${label}</button>` : `<span class="cur">${label}</span>`)).join('')}</nav>`;
+$('#pageView').addEventListener('click', async e => {
+  const nav = e.target.closest('[data-href]'); if (nav) { location.hash = nav.dataset.href; return; }
+  const cp = e.target.closest('[data-copy]');
+  if (cp) { try { await navigator.clipboard.writeText(cp.dataset.copy); toast('Đã sao chép'); } catch { toast('Không sao chép được'); } }
+});
+
+function renderTopup(need) {
+  const pend = pendingTopup();
+  if (need || topAmt == null) topAmt = need ? (AMOUNTS.find(a => a >= need) || AMOUNTS[AMOUNTS.length - 1]) : 100000;
+  const ret = games.find(g => g.id === sessionStorage.getItem('kg_return'));
+  const st = { pending: ['Chờ duyệt', 'pend'], approved: ['Đã cộng', 'ok'], rejected: ['Từ chối', 'no'] };
+  const tps = wallet.topups.filter(t => t.user_id === user.id), ps = wallet.purchases.filter(x => x.user_id === user.id);
+  $('#pageView').innerHTML = `${crumbs(['Nạp tiền'])}
+    <div class="sec-head"><h2 class="sec-title">Nạp tiền</h2></div>
+    <div class="wallet-layout"><div>
+    <div class="bal-card"><span>${ic('wallet')}Số dư của bạn</span><b>${fmtMoney(wallet.balance)}</b>
+      ${need ? `<small>Cần thêm ${fmtMoney(need)}${ret ? ' để mua ' + esc(ret.name) : ''}</small>` : ''}</div>
+    ${pend ? `<a class="pend-banner" href="#/topup/${pend.id}">${ic('hourglass')}<div>Bạn có yêu cầu nạp <b>${fmtMoney(pend.amount)}</b> đang chờ duyệt.<small>Bấm để xem lại mã QR · Huỷ yêu cầu đó nếu muốn đổi số tiền</small></div>${ic('chevron-right')}</a>` : ''}
+    <h3 class="sub-h">Chọn số tiền muốn nạp</h3>
+    <div class="amounts">${AMOUNTS.map(a => `<button class="amt-card ${a === topAmt ? 'on' : ''}" data-amt="${a}" ${pend ? 'disabled' : ''}>
+      ${a === 100000 ? '<span class="hot">Phổ biến</span>' : ''}<b>${a / 1000}K</b><small>${fmtMoney(a)}</small></button>`).join('')}</div>
+    <div class="topup-foot"><div>Bạn sẽ nạp <b id="tpSel">${fmtMoney(topAmt)}</b></div>
+      <button class="btn btn-primary btn-lg" id="tpGo" ${pend ? 'disabled' : ''}>Tiếp tục${ic('arrow-right')}</button></div>
+    <div class="how">
+      <div>${ic('mouse-pointer-click')}<b>1. Chọn số tiền</b><small>Chọn mệnh giá rồi bấm Tiếp tục để lấy mã QR.</small></div>
+      <div>${ic('scan-qr-code')}<b>2. Quét QR chuyển khoản</b><small>Số tiền và nội dung đã điền sẵn, giữ nguyên khi chuyển.</small></div>
+      <div>${ic('wallet')}<b>3. Nhận tiền vào ví</b><small>Admin duyệt trong vài phút, sau đó mua game là tải được ngay.</small></div>
+    </div>
+    </div>
+    <div class="wallet-side">
+      <section><h3 class="sub-h">Lịch sử nạp</h3>${tps.length ? tps.map(t => `<a class="hrow" href="#/topup/${t.id}">
+        <div><b>+${fmtMoney(t.amount)}</b><small>${esc(t.code)} · ${fmtTime(t.created_at)}</small></div><span class="st ${st[t.status][1]}">${st[t.status][0]}</span></a>`).join('')
+        : '<p class="hint">Chưa có lần nạp nào.</p>'}</section>
+      <section><h3 class="sub-h">Game đã mua</h3>${ps.length ? ps.map(x => { const g = games.find(y => y.id === x.game_id); return `<a class="hrow" href="#/game/${x.game_id}">
+        <div><b>${esc(g?.name || '(game đã xoá)')}</b><small>${fmtTime(x.created_at)}</small></div><span class="neg">−${fmtMoney(x.price)}</span></a>`; }).join('')
+        : '<p class="hint">Chưa mua game nào.</p>'}</section>
+    </div></div>`;
+  icons();
+  $('#pageView').querySelectorAll('[data-amt]').forEach(b => b.onclick = () => {
+    topAmt = +b.dataset.amt;
+    $('#pageView').querySelectorAll('[data-amt]').forEach(x => x.classList.toggle('on', x === b));
+    $('#tpSel').textContent = fmtMoney(topAmt);
+  });
+  $('#tpGo').onclick = async e => {
+    const btn = e.currentTarget; btn.disabled = true;
+    try {
+      const { data, error } = await sb.from('topups').insert({ amount: topAmt }).select().single();
+      if (error && error.code !== '23505') throw error;           // 23505 = đã có yêu cầu đang chờ
+      await loadWallet();
+      const t = data || pendingTopup();
+      if (t) location.hash = '#/topup/' + t.id;
+    } catch (err) { btn.disabled = false; fail(err); }
+  };
+}
+
+function renderPay(id) {
+  stopPoll();
+  const t = wallet.topups.find(x => x.id === id);
+  if (!t) { location.replace('#/topup'); return; }
+  const bank = CFG.bank || {}, hasBank = !!(bank.id && bank.account);
+  const qr = hasBank ? `https://img.vietqr.io/image/${encodeURIComponent(bank.id)}-${encodeURIComponent(bank.account)}-qr_only.png?amount=${t.amount}&addInfo=${encodeURIComponent(t.code)}&accountName=${encodeURIComponent(bank.name || '')}` : '';
+  const ret = games.find(g => g.id === sessionStorage.getItem('kg_return'));
+  const contact = safeUrl(CFG.contact || '');
+  const row = (label, val, copy, cls = '') => `<div class="pay-row"><span>${label}</span><b class="${cls}">${esc(val)}</b>${copy ? `<button class="cp" data-copy="${esc(copy)}" title="Sao chép">${ic('copy')}</button>` : ''}</div>`;
+  const status = t.status === 'pending'
+    ? `<div class="pay-status pend"><span class="dot"></span>Đang chờ admin duyệt<small><b>Lưu ý:</b> Khi bạn đã chuyển xong, có thể đợi 2-3 phút để admin duyệt. Không cần chờ tại đây, tiền sẽ tự cộng vào ví.</small></div>`
+    : t.status === 'approved'
+    ? `<div class="pay-status ok">${ic('circle-check')}Đã cộng ${fmtMoney(t.amount)} vào ví<small>Số dư hiện tại: ${fmtMoney(wallet.balance)}</small></div>`
+    : `<div class="pay-status no">${ic('circle-x')}Yêu cầu nạp bị từ chối<small>Nếu bạn đã chuyển khoản, hãy liên hệ admin kèm nội dung ${esc(t.code)}.</small></div>`;
+  $('#pageView').innerHTML = `${crumbs(['Nạp tiền', '#/topup'], ['Thanh toán'])}
+    <div class="sec-head"><h2 class="sec-title">Thanh toán</h2></div>
+    <div class="pay-page">
+      <div class="pay-qr">
+        ${qr ? `<img class="qr" src="${qr}" alt="Mã QR chuyển khoản">` : `<div class="qr-miss">${ic('qr-code')}Admin chưa cấu hình tài khoản ngân hàng</div>`}
+        <div class="amt">${fmtMoney(t.amount)}</div>
+      </div>
+      <div>
+        ${status}
+        <div class="pay-rows">
+          ${hasBank ? row('Ngân hàng', bank.id) + row('Số tài khoản', bank.account, bank.account) + (bank.name ? row('Chủ tài khoản', bank.name) : '') : ''}
+          ${row('Số tiền', fmtMoney(t.amount), String(t.amount))}
+          ${row('Nội dung', t.code, t.code, 'code')}
+        </div>
+        ${t.status === 'pending' ? `<ol class="steps"><li>Mở app ngân hàng, chọn <b>Quét mã QR</b>.</li><li>Giữ nguyên số tiền và nội dung <b>${esc(t.code)}</b>.</li><li>Chuyển xong, chờ admin duyệt, số dư sẽ tự cộng.</li></ol>` : ''}
+        ${CFG.payNote ? `<p class="hint">${esc(CFG.payNote)}</p>` : ''}
+        <div class="pay-acts">
+          ${t.status === 'approved' && ret ? `<a class="btn btn-primary" href="#/game/${ret.id}">${ic('shopping-cart')}Quay lại mua ${esc(ret.name)}</a>` : ''}
+          ${t.status !== 'pending' ? `<button class="btn" data-href="#/topup">${ic('wallet')}Về trang nạp tiền</button>` : ''}
+          ${contact ? `<a class="btn" href="${esc(contact)}" target="_blank" rel="noopener">${ic('message-circle')}Liên hệ admin</a>` : ''}
+          ${t.status === 'pending' ? `<button class="btn btn-danger" id="payCancel">${ic('x')}Huỷ yêu cầu</button>` : ''}
+        </div>
+      </div>
+    </div>`;
+  icons();
+  $('#payCancel')?.addEventListener('click', async e => {
+    if (!armed(e.currentTarget, 'Bấm lần nữa để huỷ')) return;
+    try { ck(await sb.from('topups').delete().eq('id', id)); await loadWallet(); toast('Đã huỷ yêu cầu nạp'); location.hash = '#/topup'; }
+    catch (err) { fail(err); }
+  });
+  if (t.status === 'pending') pollT = setInterval(async () => {
+    const { data } = await sb.from('topups').select('*').eq('id', id).maybeSingle();
+    if (!data || data.status === 'pending') return;
+    stopPoll(); await loadWallet();
+    toast(data.status === 'approved' ? `Đã cộng ${fmtMoney(data.amount)} vào ví!` : 'Yêu cầu nạp bị từ chối', 3500);
+    if (location.hash === '#/topup/' + id) renderPay(id);
+  }, 10000);
+}
+
+async function renderAdmin(refetch = true) {
+  stopPoll();
+  if (refetch) {
+    const [pf] = await Promise.all([sb.from('profiles').select('id,email'), loadWallet()]);
+    profiles = new Map((pf.data || []).map(x => [x.id, x.email]));
+    if (location.hash !== '#/admin/topups') return;
+  }
+  const T = wallet.topups, P = wallet.purchases, cnt = s => T.filter(t => t.status === s).length;
+  const mail = uid => esc(profiles.get(uid) || uid);
+  const tabs = [['pending', 'Chờ duyệt', cnt('pending')], ['approved', 'Đã duyệt', cnt('approved')], ['rejected', 'Từ chối', cnt('rejected')], ['purchases', 'Đơn mua', P.length]];
+  const list = admTab === 'purchases'
+    ? P.map(x => { const g = games.find(y => y.id === x.game_id); return `<div class="req"><div class="th" ${bgStyle(g && coverOf(g))}></div>
+        <div class="t"><b>${esc(g?.name || '(game đã xoá)')}</b><small>${mail(x.user_id)}</small><small>${fmtTime(x.created_at)}</small></div>
+        <div class="amt-badge" style="min-width:0">${fmtMoney(x.price)}</div></div>`; })
+    : T.filter(t => t.status === admTab).map(t => `<div class="req"><div class="amt-badge">${fmtMoney(t.amount)}</div>
+        <div class="t"><b>${mail(t.user_id)}</b><small>Nội dung: <code>${esc(t.code)}</code></small>
+          <small>Gửi ${fmtTime(t.created_at)}${t.decided_at ? ' · xử lý ' + fmtTime(t.decided_at) : ''}</small></div>
+        ${t.status === 'pending' ? `<div class="a"><button class="btn btn-primary" data-ok="${t.id}">${ic('check')}Duyệt</button><button class="btn btn-danger" data-no="${t.id}">${ic('x')}Từ chối</button></div>` : ''}</div>`);
+  const empty = { pending: 'Không có yêu cầu nào đang chờ', approved: 'Chưa duyệt lần nạp nào', rejected: 'Chưa từ chối lần nạp nào', purchases: 'Chưa có đơn mua nào' }[admTab];
+  $('#pageView').innerHTML = `${crumbs(['Duyệt nạp tiền'])}
+    <div class="sec-head"><h2 class="sec-title">Duyệt nạp tiền</h2><div class="spacer"></div><button class="btn" id="admRefresh">${ic('refresh-cw')}Làm mới</button></div>
+    <div class="adm-stats">
+      <div><span>Chờ duyệt</span><b>${cnt('pending')}</b></div>
+      <div><span>Tổng đã nạp</span><b>${fmtMoney(T.filter(t => t.status === 'approved').reduce((a, t) => a + t.amount, 0))}</b></div>
+      <div><span>Doanh thu bán game</span><b>${fmtMoney(P.reduce((a, x) => a + x.price, 0))}</b></div>
+    </div>
+    <div class="req-tabs">${tabs.map(([k, l, n]) => `<button class="btn ${admTab === k ? 'btn-primary' : ''}" data-at="${k}">${l}${n ? `<span class="cnt">${n}</span>` : ''}</button>`).join('')}</div>
+    <div>${list.join('') || `<div class="empty" style="padding:40px 10px">${ic('inbox')}<b>${empty}</b></div>`}</div>
+    ${admTab === 'pending' && cnt('pending') ? '<p class="hint">Kiểm tra app ngân hàng: đúng số tiền và nội dung thì bấm Duyệt (bấm 2 lần để xác nhận).</p>' : ''}`;
+  icons();
+  $('#admRefresh').onclick = () => renderAdmin(true);
+  $('#pageView').querySelectorAll('[data-at]').forEach(b => b.onclick = () => { admTab = b.dataset.at; renderAdmin(false); });
+  $('#pageView').querySelectorAll('[data-ok],[data-no]').forEach(b => b.onclick = async () => {
+    const ok = !!b.dataset.ok;
+    if (!armed(b, ok ? 'Xác nhận duyệt?' : 'Xác nhận từ chối?')) return;
+    b.disabled = true;
+    try {
+      const { data, error } = await sb.from('topups').update({ status: ok ? 'approved' : 'rejected', decided_at: new Date().toISOString() })
+        .eq('id', b.dataset.ok || b.dataset.no).eq('status', 'pending').select();
+      if (error) throw error;
+      toast(!data?.length ? 'Yêu cầu này đã được xử lý trước đó' : ok ? 'Đã duyệt, tiền đã vào ví người dùng' : 'Đã từ chối');
+      renderAdmin(true);
+    } catch (err) { b.disabled = false; fail(err); }
+  });
+  pollT = setInterval(() => { if (location.hash === '#/admin/topups' && !document.querySelector('.btn.armed')) renderAdmin(true); }, 30000);
+}
+$('#walletChip').onclick = () => { location.hash = '#/topup'; };
+$('#btnWallet').onclick = () => { location.hash = '#/topup'; };
+$('#btnTopups').onclick = () => { location.hash = '#/admin/topups'; };
+
+/* ---------- Trang chủ ---------- */
+function cardHtml(g) {
+  const cover = coverOf(g);
+  return `<div class="card" data-id="${g.id}">
+    <div class="cover" ${bgStyle(cover)}>${cover ? '' : ic('gamepad-2')}
+      ${isNew(g) ? '<span class="badge-new">Mới</span>' : ''}${priceTag(g)}
+      <div class="meta"><span>${ic('calendar')}${fmtDate(g.created_at)}</span><span class="views">${ic('images')}${g.images.length}</span></div>
+    </div>
+    <div class="tags">${tagsHtml(g.genres, 3)}</div>
+    <div class="name" title="${esc(g.name)}">${esc(g.name)}</div>
+  </div>`;
+}
+function render() {
+  renderGenres();
+  const q = fold(appliedQ);
+  const list = games.filter(g => (!filterGenre || g.genres.includes(filterGenre)) && (!q || fold(g.name).includes(q)));
+  const s = sortDD.value;
+  list.sort((a, b) => s === 'new' ? b.created_at.localeCompare(a.created_at) : s === 'old' ? a.created_at.localeCompare(b.created_at)
+    : s === 'az' ? a.name.localeCompare(b.name, 'vi') : b.name.localeCompare(a.name, 'vi'));
+
+  $('#listTitle').textContent = appliedQ ? 'Kết quả tìm kiếm' : filterGenre || (s === 'new' ? 'Game mới thêm' : 'Tất cả game');
+  $('#resultInfo').innerHTML = games.length ? `${list.length} game${appliedQ
+    ? ` <span class="q-chip">"${esc(appliedQ)}"<button id="qClear" title="Bỏ tìm kiếm">${ic('x')}</button></span>` : ''}` : '';
+  $('#qClear')?.addEventListener('click', () => { searchIn.value = ''; applySearch(''); });
+
+  const grid = $('#grid');
+  if (!games.length) grid.innerHTML = `<div class="empty">${ic('gamepad-2')}<b>Kho game đang trống</b>${role === 'admin' ? 'Bấm "Thêm game" để thêm game đầu tiên.' : 'Chưa có game nào được thêm.'}</div>`;
+  else if (!list.length) grid.innerHTML = `<div class="empty">${ic('search-x')}<b>Không tìm thấy game nào</b>Thử từ khoá khác hoặc chọn thể loại khác.</div>`;
+  else grid.innerHTML = list.map(cardHtml).join('');
+  renderHero();
+  icons();
+}
 $('#grid').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openDetail(c.dataset.id); });
+
+/* ---------- Hero slider ---------- */
+let heroIdx = 0, heroTimer = null, heroList = [];
+function stopHero() { clearInterval(heroTimer); heroTimer = null; }
+function renderHero() {
+  const hero = $('#hero');
+  stopHero();
+  heroList = (!filterGenre && !appliedQ) ? games.filter(g => g.images.length).slice(0, 6) : [];
+  if (!heroList.length) { hero.hidden = true; return; }
+  hero.hidden = false;
+  heroIdx = Math.min(heroIdx, heroList.length - 1);
+  hero.innerHTML = heroList.map((g, i) => {
+    const dl = safeUrl(downloads.get(g.id));
+    return `<div class="slide ${i === heroIdx ? 'on' : ''}">
+      <div class="bg" ${bgStyle(coverOf(g))}></div>
+      <div class="art" ${bgStyle(coverOf(g))}></div>
+      <div class="cap">
+        <span class="kick">${ic('sparkles')}${isNew(g) ? 'Mới thêm' : 'Nổi bật'}</span>
+        <h2>${esc(g.name)}</h2>
+        <div class="tags">${tagsHtml(g.genres, 4)}</div>
+        <div class="acts">
+          ${dl ? `<a class="btn btn-primary btn-lg" href="${esc(dl)}" target="_blank" rel="noopener">${ic('download')}Tải ngay</a>` : ''}
+          <button class="btn btn-ghost btn-lg" data-open="${g.id}">${ic('info')}Chi tiết</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('') + (heroList.length > 1 ? `
+    <button class="arr prev" data-step="-1" title="Trước">${ic('chevron-left')}</button>
+    <button class="arr next" data-step="1" title="Sau">${ic('chevron-right')}</button>
+    <div class="dots">${heroList.map((_, i) => `<button class="dot ${i === heroIdx ? 'on' : ''}" data-go="${i}"></button>`).join('')}</div>` : '');
+  if (heroList.length > 1) heroTimer = setInterval(() => heroGo(heroIdx + 1), 6000);
+}
+function heroGo(i) {
+  if (!heroList.length) return;
+  heroIdx = (i + heroList.length) % heroList.length;
+  $('#hero').querySelectorAll('.slide').forEach((s, k) => s.classList.toggle('on', k === heroIdx));
+  $('#hero').querySelectorAll('.dot').forEach((d, k) => d.classList.toggle('on', k === heroIdx));
+}
+$('#hero').addEventListener('click', e => {
+  const b = e.target.closest('[data-step],[data-go],[data-open]'); if (!b) return;
+  if (b.dataset.open) return openDetail(b.dataset.open);
+  heroGo(b.dataset.go !== undefined ? +b.dataset.go : heroIdx + +b.dataset.step);
+  stopHero(); heroTimer = setInterval(() => heroGo(heroIdx + 1), 6000);
+});
+onSwipe($('#hero'), d => heroGo(heroIdx + d));
 
 /* ---------- Search suggestions ----------
    Gõ phím: chỉ hiện gợi ý, danh sách game KHÔNG đổi.
@@ -527,7 +1159,8 @@ const searchIn = $('#search'), sgBox = $('#suggest');
 
 function applySearch(raw) {
   appliedQ = raw.trim();
-  closeSuggest(); syncSearchUI(); render();
+  closeSuggest(); syncSearchUI();
+  if (location.hash.length > 2) { cameFromHome = false; location.hash = '#/'; } else render();
 }
 function syncSearchUI() {
   const raw = searchIn.value.trim();
@@ -541,7 +1174,6 @@ function buildSuggest() {
   const mm = games.filter(g => fold(g.name).includes(q)).sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name, 'vi'));
   const gm = genres.filter(g => fold(g.name).includes(q)).sort((a, b) => rank(a.name) - rank(b.name)).slice(0, 3);
   const shown = mm.slice(0, 6);
-  // sgItems theo đúng thứ tự hiển thị
   sgItems = [{ type: 'all' }, ...shown.map(g => ({ type: 'game', id: g.id })), ...gm.map(g => ({ type: 'genre', name: g.name }))];
   sgActive = -1;
 
@@ -550,11 +1182,8 @@ function buildSuggest() {
     <div class="t"><div class="n">Tìm "<b>${esc(raw)}</b>" trong danh sách</div><div class="s">${mm.length} game khớp</div></div>${ic('corner-down-left', 'go')}</div>`;
   if (shown.length) {
     h += `<div class="sg-group">Game${mm.length > shown.length ? ` · ${mm.length} kết quả` : ''}</div>`;
-    h += shown.map(g => {
-      const cover = g.images[0] ? `style="background-image:url('${esc(imgUrl(g.images[0]))}')"` : '';
-      return `<div class="sg-item" data-i="${i++}"><div class="th" ${cover}>${g.images[0] ? '' : ic('gamepad-2')}</div>
-        <div class="t"><div class="n">${highlight(g.name, raw)}</div><div class="s">${esc(g.genres.join(' · ') || 'Chưa có thể loại')}</div></div>${ic('corner-down-left', 'go')}</div>`;
-    }).join('');
+    h += shown.map(g => `<div class="sg-item" data-i="${i++}"><div class="th" ${bgStyle(coverOf(g))}>${g.images[0] ? '' : ic('gamepad-2')}</div>
+        <div class="t"><div class="n">${highlight(g.name, raw)}</div><div class="s">${esc(g.genres.join(' · ') || 'Chưa có thể loại')}</div></div>${ic('corner-down-left', 'go')}</div>`).join('');
   }
   if (gm.length) {
     h += `<div class="sg-group">Thể loại</div>`;
@@ -577,7 +1206,7 @@ function closeSuggest() { sgBox.classList.remove('open'); sgActive = -1; }
 function chooseSuggest(i) {
   const it = sgItems[i]; if (!it) return;
   if (it.type === 'all') { applySearch(searchIn.value); searchIn.blur(); }
-  else if (it.type === 'game') { closeSuggest(); openDetail(it.id); }
+  else if (it.type === 'game') { closeSuggest(); searchIn.blur(); openDetail(it.id); }
   else { filterGenre = it.name; searchIn.value = ''; applySearch(''); searchIn.blur(); }
 }
 searchIn.addEventListener('input', () => {
@@ -618,71 +1247,102 @@ document.addEventListener('keydown', e => {
   }
 });
 
-/* ---------- Modal helpers ---------- */
-function openOv(id) { $(id).classList.add('open'); document.body.style.overflow = 'hidden'; }
-function closeOv(el) { el.classList.remove('open'); if (!document.querySelector('.overlay.open')) document.body.style.overflow = ''; }
-document.querySelectorAll('.overlay').forEach(ov => {
-  ov.addEventListener('mousedown', e => { if (e.target === ov) closeOv(ov); });
-  ov.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeOv(ov)));
-});
-
-/* ---------- Detail ---------- */
+/* ---------- Trang chi tiết ---------- */
 let media = [], mediaIdx = 0;
-function openDetail(id) {
-  const g = games.find(x => x.id === id); if (!g) return;
+function renderDetail(g) {
+  renderGenres();
   media = g.images.map(p => ({ type: 'img', src: imgUrl(p) }));
   g.links.forEach(l => { const y = ytId(l.url); if (y) media.push({ type: 'yt', id: y, url: safeUrl(l.url) }); });
+  const links = g.links.filter(l => safeUrl(l.url));
+  const trailer = media.find(m => m.type === 'yt');
+  const cover = coverOf(g);
+  const related = games.filter(x => x.id !== g.id && x.genres.some(t => g.genres.includes(t)))
+    .sort((a, b) => b.genres.filter(t => g.genres.includes(t)).length - a.genres.filter(t => g.genres.includes(t)).length)
+    .slice(0, 6);
+  const more = related.length ? related : games.filter(x => x.id !== g.id).slice(0, 6);
 
-  $('#dName').textContent = g.name;
-  const otherLinks = g.links.filter(l => safeUrl(l.url));
-  const dl = safeUrl(g.download_url);
-  const cover = g.images[0] ? imgUrl(g.images[0]) : '';
-  const date = new Date(g.created_at).toLocaleDateString('vi-VN');
+  $('#detailView').innerHTML = `
+    <nav class="crumbs">
+      <button id="dBack">${ic('arrow-left')}Kho game</button>
+      ${g.genres[0] ? `${ic('chevron-right')}<button data-genre="${esc(g.genres[0])}">${esc(g.genres[0])}</button>` : ''}
+      ${ic('chevron-right')}<span class="cur">${esc(g.name)}</span>
+    </nav>
 
-  $('#dBody').innerHTML = `
-    <div class="detail">
-      <div>
-        <div class="viewer" id="viewer"></div>
-        <div class="thumbs" id="thumbs">${media.length > 1 ? media.map((m, i) =>
-          `<div class="thumb" data-i="${i}" style="background-image:url('${esc(m.type === 'yt' ? `https://img.youtube.com/vi/${m.id}/mqdefault.jpg` : m.src)}')">${m.type === 'yt' ? ic('play') : ''}</div>`).join('') : ''}</div>
-      </div>
-      <div class="side">
-        <div class="cover-big" style="${cover ? `background-image:url('${esc(cover)}')` : ''}"></div>
-        <div class="desc">${g.description ? esc(g.description) : '<i style="color:var(--muted)">Chưa có mô tả.</i>'}</div>
-        <div class="meta-row">${ic('tags')}<b>Thể loại</b></div>
-        <div class="tags">${g.genres.length ? g.genres.map(x => `<span class="tag">${esc(x)}</span>`).join('') : '<span style="font-size:12px;color:var(--muted)">—</span>'}</div>
-        <div class="meta-row">${ic('calendar')}<b>Ngày thêm</b>${date}</div>
-        <div class="detail-actions">
-          <button class="btn" id="dEdit">${ic('pencil')}Sửa</button>
-          <button class="btn btn-danger" id="dDel">${ic('trash-2')}Xoá</button>
+    <div class="d-top">
+      <div class="blur" ${bgStyle(cover)}></div>
+      <div class="d-cover" ${bgStyle(cover)}>${cover ? '' : ic('gamepad-2')}</div>
+      <div class="d-info">
+        <h1>${esc(g.name)}</h1>
+        <div class="tags">${g.genres.map(x => `<span class="tag hot">${esc(x)}</span>`).join('') || '<span class="tag">Chưa có thể loại</span>'}</div>
+        ${g.description ? `<p class="d-desc-short">${esc(g.description)}</p>` : ''}
+        <ul class="facts">
+          <li>${ic('calendar-plus')}Ngày thêm<b>${fmtDate(g.created_at)}</b></li>
+          <li>${ic('calendar-sync')}Cập nhật<b>${fmtDate(g.updated_at || g.created_at)}</b></li>
+          <li>${ic('images')}Hình ảnh<b>${g.images.length}</b></li>
+          <li>${ic('link')}Link mở rộng<b>${links.length}</b></li>
+          <li>${ic('tag')}Giá<b>${fmtPrice(g.price)}</b></li>
+        </ul>
+        <div class="d-acts">
+          ${dlButton(g)}
+          ${trailer ? `<a class="btn btn-ghost btn-lg" href="${esc(trailer.url)}" target="_blank" rel="noopener">${ic('youtube')}Trailer</a>` : ''}
+          <button class="btn admin-only" id="dEdit">${ic('pencil')}Sửa</button>
+          <button class="btn btn-danger admin-only" id="dDel">${ic('trash-2')}Xoá</button>
         </div>
+        ${owned(g.id) ? `<div class="owned" style="margin-top:10px">${ic('badge-check')}Bạn đã mua game này</div>` : ''}
+        <div class="buy-box" id="buyBox" hidden></div>
       </div>
     </div>
-    <div class="dl-box">
-      <h3>Tải ${esc(g.name)}</h3>
-      ${dl ? `<a class="btn-green" href="${esc(dl)}" target="_blank" rel="noopener">${ic('download')}Download</a>` : `<span style="color:var(--muted)">Chưa có link download</span>`}
-    </div>
-    ${otherLinks.length ? `<div class="links"><h4>Link mở rộng</h4>${otherLinks.map(l => {
-      const u = safeUrl(l.url), [name, cls] = linkIcon(u);
-      return `<a class="link-btn" href="${esc(u)}" target="_blank" rel="noopener"><span class="ic ${cls}">${ic(name)}</span><span>${esc(l.label || u)}</span><span class="url">${esc(u)}</span>${ic('external-link', 'ext')}</a>`;
-    }).join('')}</div>` : ''}
-  `;
-  showMedia(0);
+
+    <div class="d-body">
+      <div>
+        <section class="d-sec">
+          <div class="sec-head"><h2 class="sec-title">Giới thiệu</h2></div>
+          <div class="prose ${g.description ? '' : 'muted'}">${g.description ? esc(g.description) : (role === 'admin' ? 'Chưa có mô tả. Bấm "Sửa" để thêm.' : 'Chưa có mô tả.')}</div>
+        </section>
+        <section class="d-sec">
+          <div class="sec-head"><h2 class="sec-title">Hình ảnh & Video</h2></div>
+          <div class="viewer" id="viewer"></div>
+          <div class="thumbs" id="thumbs">${media.length > 1 ? media.map((m, i) =>
+            `<button class="thumb" data-i="${i}" ${bgStyle(m.type === 'yt' ? `https://img.youtube.com/vi/${m.id}/mqdefault.jpg` : m.src)}>${m.type === 'yt' ? ic('play') : ''}</button>`).join('') : ''}</div>
+        </section>
+        ${links.length ? `<section class="d-sec">
+          <div class="sec-head"><h2 class="sec-title">Link mở rộng</h2></div>
+          ${links.map(l => {
+            const u = safeUrl(l.url), [name, cls] = linkIcon(u);
+            return `<a class="link-btn" href="${esc(u)}" target="_blank" rel="noopener"><span class="ic ${cls}">${ic(name)}</span>
+              <span class="t"><b>${esc(l.label || 'Link')}</b><small>${esc(u)}</small></span>${ic('external-link', 'ext')}</a>`;
+          }).join('')}
+        </section>` : ''}
+      </div>
+      ${more.length ? `<div>
+        <section class="d-sec">
+          <div class="sec-head"><h2 class="sec-title">${related.length ? 'Cùng thể loại' : 'Game khác'}</h2></div>
+          ${more.map(x => `<div class="rel" data-id="${x.id}"><div class="th" ${bgStyle(coverOf(x))}>${x.images[0] ? '' : ic('gamepad-2')}</div>
+            <div class="t"><b>${esc(x.name)}</b><div class="tags">${tagsHtml(x.genres, 2)}</div></div></div>`).join('')}
+        </section>
+      </div>` : ''}
+    </div>`;
+
+  const dv = $('#detailView');
+  $('#dBack').onclick = goHome;
+  dv.querySelector('[data-genre]')?.addEventListener('click', e => { filterGenre = e.currentTarget.dataset.genre; cameFromHome = false; location.hash = '#/'; });
+  dv.querySelectorAll('.rel').forEach(r => r.onclick = () => { cameFromHome = false; location.hash = '#/game/' + r.dataset.id; });
   $('#thumbs').onclick = e => { const t = e.target.closest('.thumb'); if (t) showMedia(+t.dataset.i); };
-  $('#dEdit').onclick = () => { closeOv($('#detailOv')); openEdit(id); };
-  $('#dDel').onclick = () => deleteGame(id);
-  openOv('#detailOv');
+  $('#dEdit').onclick = () => openEdit(g.id);
+  $('#dDel').onclick = () => deleteGame(g.id);
+  onSwipe($('#viewer'), d => showMedia(mediaIdx + d));
+  showMedia(0);
   icons();
 }
 function showMedia(i) {
-  const v = $('#viewer');
+  const v = $('#viewer'); if (!v) return;
   if (!media.length) { v.innerHTML = `<div class="noimg">${ic('image-off')}Chưa có ảnh</div>`; icons(); return; }
   mediaIdx = (i + media.length) % media.length;
   const m = media[mediaIdx];
-  v.innerHTML = m.type === 'img'
-    ? `<img src="${esc(m.src)}">`
-    : `<img src="https://img.youtube.com/vi/${m.id}/hqdefault.jpg" style="width:100%;height:100%;object-fit:cover"><a class="play" href="${esc(m.url)}" target="_blank" rel="noopener" title="Xem trên YouTube"><span>${ic('play')}</span></a>`;
-  if (media.length > 1) v.insertAdjacentHTML('beforeend', `<button class="nav prev">${ic('chevron-left')}</button><button class="nav next">${ic('chevron-right')}</button>`);
+  v.innerHTML = (m.type === 'img'
+    ? `<img src="${esc(m.src)}" alt="">`
+    : `<img src="https://img.youtube.com/vi/${m.id}/hqdefault.jpg" style="width:100%;height:100%;object-fit:cover" alt=""><a class="play" href="${esc(m.url)}" target="_blank" rel="noopener" title="Xem trên YouTube"><span>${ic('play')}</span></a>`)
+    + (media.length > 1 ? `<span class="count">${mediaIdx + 1} / ${media.length}</span><button class="nav prev">${ic('chevron-left')}</button><button class="nav next">${ic('chevron-right')}</button>` : '');
   v.querySelector('.prev')?.addEventListener('click', () => showMedia(mediaIdx - 1));
   v.querySelector('.next')?.addEventListener('click', () => showMedia(mediaIdx + 1));
   document.querySelectorAll('#thumbs .thumb').forEach((t, k) => t.classList.toggle('active', k === mediaIdx));
@@ -690,8 +1350,12 @@ function showMedia(i) {
   icons();
 }
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { const o = [...document.querySelectorAll('.overlay.open')].pop(); if (o) closeOv(o); }
-  if ($('#detailOv').classList.contains('open') && !$('#editOv').classList.contains('open')) {
+  if (e.key === 'Escape') {
+    const o = [...document.querySelectorAll('.overlay.open')].pop();
+    if (o) closeOv(o);
+    else if (currentGameId() && document.activeElement !== searchIn) goHome();
+  }
+  if (currentGameId() && !document.querySelector('.overlay.open') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
     if (e.key === 'ArrowLeft') showMedia(mediaIdx - 1);
     if (e.key === 'ArrowRight') showMedia(mediaIdx + 1);
   }
@@ -704,11 +1368,19 @@ async function deleteGame(id) {
     ck(await sb.from('games').delete().eq('id', id));
     await removeImages(g.images).catch(console.warn);
     games = games.filter(x => x.id !== id);
-    closeOv($('#detailOv')); render(); toast('Đã xoá game');
+    cameFromHome = false; location.replace('#/'); route(); toast('Đã xoá game');
   } catch (err) { fail(err); }
 }
 
-/* ---------- Edit form ---------- */
+/* ---------- Modal helpers ---------- */
+function openOv(id) { $(id).classList.add('open'); document.body.style.overflow = 'hidden'; }
+function closeOv(el) { el.classList.remove('open'); if (!document.querySelector('.overlay.open')) document.body.style.overflow = ''; }
+document.querySelectorAll('.overlay').forEach(ov => {
+  ov.addEventListener('mousedown', e => { if (e.target === ov) closeOv(ov); });
+  ov.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeOv(ov)));
+});
+
+/* ---------- Form thêm / sửa ---------- */
 let editId = null, fGen = new Set(), fImgs = []; // fImgs: {path?, url, blob?, isNew}
 
 function renderChips() {
@@ -721,7 +1393,7 @@ $('#fGenres').addEventListener('click', e => {
 });
 async function addGenreFromInput() {
   const v = $('#fNewGenre').value.trim(); if (!v) return;
-  try { fGen.add(await ensureGenre(v)); $('#fNewGenre').value = ''; renderChips(); render(); }
+  try { fGen.add(await ensureGenre(v)); $('#fNewGenre').value = ''; renderChips(); renderGenres(); icons(); }
   catch (err) { fail(err); }
 }
 $('#fAddGenre').onclick = addGenreFromInput;
@@ -759,14 +1431,14 @@ drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add(
 drop.addEventListener('dragleave', () => drop.classList.remove('over'));
 drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); });
 document.addEventListener('paste', e => {
-  if (!$('#editOv').classList.contains('open')) return;
+  if ($('#editView').hidden) return;
   const files = [...e.clipboardData.items].filter(i => i.kind === 'file').map(i => i.getAsFile()).filter(Boolean);
   if (files.length) { e.preventDefault(); addFiles(files); }
 });
 
 function addLinkRow(label = '', url = '') {
   const row = document.createElement('div'); row.className = 'link-row';
-  row.innerHTML = `<input class="lk-label" placeholder="Tên (VD: Trailer)"><input class="lk-url" placeholder="https://..."><button title="Xoá link" type="button">${ic('trash-2')}</button>`;
+  row.innerHTML = `<input class="lk-label" placeholder="Tên (VD: Trailer)"><input class="lk-url" placeholder="https://..." inputmode="url"><button title="Xoá link" type="button">${ic('trash-2')}</button>`;
   row.querySelector('.lk-label').value = label; row.querySelector('.lk-url').value = url;
   row.querySelector('button').onclick = () => row.remove();
   const urlIn = row.querySelector('.lk-url'), lbIn = row.querySelector('.lk-label');
@@ -776,21 +1448,40 @@ function addLinkRow(label = '', url = '') {
 }
 $('#fAddLink').onclick = () => addLinkRow();
 
+let editPushed = false; // đã vào trang sửa từ trong app (Huỷ = quay lại trang trước)
 function openEdit(id = null) {
+  editPushed = true;
+  location.hash = id ? '#/edit/' + id : '#/new';
+}
+function leaveEdit(savedId = null) {
+  const wasEdit = !!editId, pushed = editPushed; editPushed = false;
+  if (savedId && !wasEdit) { location.replace('#/game/' + savedId); return; }     // game mới → sang trang game
+  if (pushed) history.back();
+  else location.replace(savedId || editId ? '#/game/' + (savedId || editId) : '#/');
+}
+function fillEdit(id = null) {
   editId = id;
   const g = id ? games.find(x => x.id === id) : null;
   $('#eTitle').textContent = g ? 'Sửa game' : 'Thêm game';
+  $('#eCrumbs').innerHTML = `<button data-home>${ic('arrow-left')}Kho game</button>${g ? `${ic('chevron-right')}<button data-game="${g.id}">${esc(g.name)}</button>` : ''}${ic('chevron-right')}<span class="cur">${g ? 'Sửa' : 'Thêm game'}</span>`;
   $('#fName').value = g?.name || '';
   $('#fDesc').value = g?.description || '';
-  $('#fDownload').value = g?.download_url || '';
+  $('#fDownload').value = g ? downloads.get(g.id) || '' : '';
+  $('#fPrice').value = g?.price || '';
   fGen = new Set(g?.genres || []);
   fImgs = (g?.images || []).map(p => ({ path: p, url: imgUrl(p), isNew: false }));
   $('#fLinks').innerHTML = '';
   (g?.links?.length ? g.links : [{ label: 'YouTube', url: '' }]).forEach(l => addLinkRow(l.label, l.url));
   renderChips(); renderImgs();
-  openOv('#editOv'); setTimeout(() => $('#fName').focus(), 50);
+  if (matchMedia('(min-width:761px)').matches) setTimeout(() => $('#fName').focus(), 50);
 }
 $('#btnAdd').onclick = () => openEdit();
+$('#fCancel').onclick = () => leaveEdit();
+$('#eCrumbs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  editPushed = false;
+  location.hash = b.dataset.game ? '#/game/' + b.dataset.game : '#/';
+});
 
 $('#fSave').onclick = async () => {
   const name = $('#fName').value.trim();
@@ -810,29 +1501,36 @@ $('#fSave').onclick = async () => {
     }
     lbl.textContent = 'Đang lưu...';
     const row = {
-      id, name, description: $('#fDesc').value.trim(), download_url: $('#fDownload').value.trim(),
+      id, name, description: $('#fDesc').value.trim(), price: Math.max(0, Math.round(+$('#fPrice').value || 0)),
       genres: genreNames().filter(x => fGen.has(x)), images: fImgs.map(i => i.path), links,
       updated_at: new Date().toISOString(),
     };
     const saved = ck(await sb.from('games').upsert(row).select().single());
+    await saveDownload(id, $('#fDownload').value.trim());
     const keep = new Set(row.images);
     await removeImages((old?.images || []).filter(p => !keep.has(p))).catch(console.warn);
     if (old) Object.assign(old, saved); else games.unshift(saved);
-    closeOv($('#editOv')); render(); toast(old ? 'Đã lưu thay đổi' : 'Đã thêm game');
-    openDetail(id);
+    toast(old ? 'Đã lưu thay đổi' : 'Đã thêm game');
+    leaveEdit(id);
   } catch (err) { fail(err); }
   finally { btn.disabled = false; lbl.textContent = 'Lưu game'; }
 };
+
+async function saveDownload(gameId, url) {
+  if (url) ck(await sb.from('game_downloads').upsert({ game_id: gameId, url }));
+  else if (downloads.has(gameId)) ck(await sb.from('game_downloads').delete().eq('game_id', gameId));
+  if (url) downloads.set(gameId, url); else downloads.delete(gameId);
+}
 
 /* ---------- Menu: export / import / logout ---------- */
 $('#btnMenu').onclick = e => { e.stopPropagation(); $('#menu').classList.toggle('open'); };
 document.addEventListener('click', () => $('#menu').classList.remove('open'));
 
-$('#btnReload').onclick = async () => { try { await loadAll(); render(); toast('Đã tải lại'); } catch (err) { fail(err); } };
+$('#btnReload').onclick = async () => { try { await loadAll(); route(); toast('Đã tải lại'); } catch (err) { fail(err); } };
 
 $('#btnExport').onclick = () => {
   const data = { app: 'kho-game', version: 2, exportedAt: new Date().toISOString(), genres: genreNames(),
-    games: games.map(g => ({ ...g, image_urls: g.images.map(imgUrl) })) };
+    games: games.map(g => ({ ...g, download_url: downloads.get(g.id) || '', image_urls: g.images.map(imgUrl) })) };
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   a.download = `kho-game-${new Date().toISOString().slice(0, 10)}.json`;
@@ -858,16 +1556,18 @@ $('#importFile').onchange = async e => {
           paths.push(await uploadImage(id, await (await fetch(d)).blob()));
         }
         ck(await sb.from('games').insert({
-          id, name: g.name, description: g.desc || '', download_url: g.download || '',
+          id, name: g.name, description: g.desc || '',
           genres: g.genres || [], images: paths, links: g.links || [],
           created_at: new Date(g.createdAt || Date.now()).toISOString(),
         }));
+        if (g.download) await saveDownload(id, g.download);
       } else {
-        const { image_urls, owner, ...row } = g;
+        const { image_urls, owner, download_url, ...row } = g;
         ck(await sb.from('games').upsert(row));
+        if (download_url) await saveDownload(row.id, download_url);
       }
     }
-    await loadAll(); render(); toast(`Đã nhập ${data.games.length} game`);
+    await loadAll(); route(); toast(`Đã nhập ${data.games.length} game`);
   } catch (err) { fail(err); }
 };
 
@@ -882,22 +1582,75 @@ function showScreen(which) {
 }
 function syncHeader() { const h = document.querySelector('header'); if (h.offsetHeight) document.documentElement.style.setProperty('--hdr', h.offsetHeight + 'px'); }
 window.addEventListener('resize', syncHeader);
+
+let authMode = 'login';
+function setAuthMode(m) {
+  authMode = m;
+  document.querySelectorAll('[data-auth]').forEach(b => b.classList.toggle('on', b.dataset.auth === m));
+  const reg = m === 'register';
+  $('#lPass2Row').hidden = !reg; $('#lPass2').required = reg;
+  $('#lPass').autocomplete = reg ? 'new-password' : 'current-password';
+  $('#lBtn span').textContent = reg ? 'Tạo tài khoản' : 'Đăng nhập';
+  $('#lErr').textContent = ''; $('#lOk').hidden = true;
+}
+document.querySelectorAll('[data-auth]').forEach(b => b.onclick = () => setAuthMode(b.dataset.auth));
+function openAuth(m = 'login', msg = '') {
+  $('#menu').classList.remove('open');
+  document.querySelectorAll('.overlay.open').forEach(closeOv);
+  setAuthMode(m); showScreen('login');
+  if (msg) { $('#lOk').textContent = msg; $('#lOk').hidden = false; }
+  setTimeout(() => $('#lEmail').focus(), 50);
+}
+const AUTH_ERR = {
+  'Invalid login credentials': 'Sai email hoặc mật khẩu.',
+  'Email not confirmed': 'Email chưa được xác nhận — mở hộp thư và bấm link xác nhận.',
+  'User already registered': 'Email này đã có tài khoản, hãy đăng nhập.',
+  'Signups not allowed for this instance': 'Chức năng đăng ký đang tắt.',
+};
 $('#loginForm').onsubmit = async e => {
   e.preventDefault();
-  const btn = $('#lBtn'); btn.disabled = true; $('#lErr').textContent = '';
-  const { error } = await sb.auth.signInWithPassword({ email: $('#lEmail').value.trim(), password: $('#lPass').value });
+  const btn = $('#lBtn'); $('#lErr').textContent = ''; $('#lOk').hidden = true;
+  const email = $('#lEmail').value.trim(), password = $('#lPass').value;
+  if (authMode === 'register' && password !== $('#lPass2').value) { $('#lErr').textContent = 'Hai mật khẩu không khớp.'; return; }
+  btn.disabled = true;
+  const { data, error } = authMode === 'register'
+    ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } })
+    : await sb.auth.signInWithPassword({ email, password });
   btn.disabled = false;
-  if (error) $('#lErr').textContent = error.message === 'Invalid login credentials' ? 'Sai email hoặc mật khẩu.' : error.message;
+  if (error) { $('#lErr').textContent = AUTH_ERR[error.message] || error.message; return; }
+  if (authMode === 'register' && !data.session) {
+    setAuthMode('login');
+    $('#lOk').textContent = 'Đã tạo tài khoản! Mở email, bấm link xác nhận rồi đăng nhập.'; $('#lOk').hidden = false;
+  }
 };
 
+/* role: 'admin' (thêm/sửa/xoá, duyệt mở khoá) | 'user' (đã đăng ký) | 'guest' (khách, chỉ xem) */
+let role = null, enteringId = null;
 async function enterApp(session) {
-  if (user?.id === session.user.id) return;
-  user = session.user;
-  $('#who').textContent = user.email;
-  showScreen('app');
-  $('#grid').innerHTML = `<div class="empty" style="grid-column:1/-1">${ic('loader')}<b>Đang tải...</b></div>`; icons();
-  try { await loadAll(); render(); } catch (err) { fail(err); }
+  if (role && role !== 'guest' && user?.id === session.user.id) { if (!$('#loginGate').hidden) showScreen('app'); return; }
+  if (enteringId === session.user.id) return;
+  enteringId = session.user.id; user = session.user;
+  const { data: admin } = await sb.rpc('is_admin');
+  enteringId = null;
+  role = admin ? 'admin' : 'user';
+  $('#who').textContent = user.email + (role === 'admin' ? ' · Admin' : '');
+  await startApp();
 }
+async function enterGuest() {
+  if (role === 'guest') return;
+  user = null; role = 'guest'; stopPoll();
+  document.querySelectorAll('.overlay.open').forEach(closeOv);
+  await startApp();
+}
+async function startApp() {
+  ['admin', 'user', 'guest'].forEach(r => document.body.classList.toggle('role-' + r, role === r));
+  $('#menu').classList.remove('open');
+  showScreen('app');
+  $('#grid').innerHTML = `<div class="empty">${ic('loader')}<b>Đang tải...</b></div>`; icons();
+  try { await loadAll(); route(); } catch (err) { fail(err); }
+}
+$('#btnLogin').onclick = () => openAuth('login');
+$('#lBack').onclick = () => { if (pageRoute() || editRoute()) location.hash = '#/'; showScreen('app'); };
 
 icons();
 (async () => {
@@ -905,7 +1658,7 @@ icons();
   sb = supabase.createClient(CFG.url, CFG.anonKey);
   sb.auth.onAuthStateChange((_ev, session) => {
     if (session) setTimeout(() => enterApp(session));
-    else { user = null; games = []; genres = []; showScreen('login'); }
+    else { stopHero(); enterGuest(); }
   });
 })();
 </script>
